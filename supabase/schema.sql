@@ -153,3 +153,16 @@ alter table public.player_friendships enable row level security;
 alter table public.player_messages enable row level security;
 revoke all on public.player_friendships from anon,authenticated;
 revoke all on public.player_messages from anon,authenticated;
+
+
+-- NEONARENA daily login streaks. Server-only access via the Supabase secret key.
+create table if not exists public.player_daily_streaks (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  current_streak integer not null default 0 check (current_streak >= 0),
+  best_streak integer not null default 0 check (best_streak >= 0),
+  last_claim_date date,
+  updated_at timestamptz not null default now()
+);
+alter table public.player_daily_streaks enable row level security;
+revoke all on public.player_daily_streaks from anon, authenticated;
+grant all privileges on table public.player_daily_streaks to service_role;

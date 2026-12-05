@@ -186,6 +186,18 @@ Version 1.9.98: removed the Friends menu button, Friends overlay, and Shift+Tab 
 - Improved button label wrapping and sizing throughout menus and overlays to prevent clipped text.
 
 
-## v1.9.99 promotional copy spacing
+## v1.9.100 promotional copy spacing
 - Fixed shop highlight cards so the heading, bold tagline, and description always render as separate readable lines.
 - Added explicit responsive typography, wrapping, and spacing for desktop and mobile layouts.
+
+
+## v1.9.100
+- Improved button label sizing and wrapping to prevent clipped text in flex layouts.
+- Added account-based daily login streaks with server-verified daily claims and coin rewards.
+- Daily streak rewards: 100, 150, 200, 250, 300, 400, then 500 coins, repeating weekly.
+- Requires running the appended `player_daily_streaks` SQL section in Supabase.
+
+
+## v1.9.101
+- Friend search now starts at two username characters, includes a visible Search button, and supports Enter to submit.
+- Added clearer search guidance and result feedback to make sending friend requests easier.

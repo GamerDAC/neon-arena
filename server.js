@@ -671,6 +671,27 @@ async function handleForum(req,res,route,url){
 }
 
 
+
+async function handleDailyStreakApi(req,res,clean){
+  const user=await authenticatedUser(req);if(!user)return json(res,401,{error:"Sign in to collect daily rewards."});
+  const uid=user.id;const today=new Date().toISOString().slice(0,10);
+  const rewards=[100,150,200,250,300,400,500];
+  const rows=await supabaseAdmin(`player_daily_streaks?user_id=eq.${uid}&select=user_id,current_streak,best_streak,last_claim_date`);
+  const current=rows?.[0]||{current_streak:0,best_streak:0,last_claim_date:null};
+  const claimed=current.last_claim_date===today;
+  const nextStreak=current.last_claim_date===today?Math.max(1,Number(current.current_streak)||1):(current.last_claim_date===new Date(Date.now()-86400000).toISOString().slice(0,10)?(Number(current.current_streak)||0)+1:1);
+  if(req.method==="GET"&&clean==="/api/daily-streak"){const active=claimed||current.last_claim_date===new Date(Date.now()-86400000).toISOString().slice(0,10);const displayStreak=active?nextStreak:0;return json(res,200,{streak:displayStreak,best:Math.max(Number(current.best_streak)||0,displayStreak),claimedToday:claimed,reward:rewards[(Math.max(1,displayStreak+1)-1)%7],nextReward:rewards[(displayStreak+1)%7]});}
+  if(req.method==="POST"&&clean==="/api/daily-streak/claim"){
+    if(claimed)return json(res,409,{error:"Today's reward has already been collected.",streak:nextStreak});
+    const streak=nextStreak,reward=rewards[(streak-1)%7];
+    await supabaseAdmin(`player_daily_streaks?on_conflict=user_id`,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:uid,current_streak:streak,best_streak:Math.max(Number(current.best_streak)||0,streak),last_claim_date:today})});
+    const saves=await supabaseAdmin(`player_saves?user_id=eq.${uid}&select=coins,total_xp,career_profile`);const save=saves?.[0]||{coins:0,total_xp:0,career_profile:{}};const coins=Math.min(1000000000,Math.max(0,Number(save.coins)||0)+reward);
+    await supabaseAdmin(`player_saves?on_conflict=user_id`,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:uid,coins,total_xp:Math.max(0,Number(save.total_xp)||0),career_profile:save.career_profile||{}})});
+    return json(res,200,{ok:true,streak,best:Math.max(Number(current.best_streak)||0,streak),claimedToday:true,reward,coins});
+  }
+  return json(res,404,{error:"Daily streak endpoint not found."});
+}
+
 async function handleFriendsApi(req,res,clean,url){
   const user=await authenticatedUser(req);if(!user)return json(res,401,{error:"Sign in to use Friends."});
   const uid=user.id;
@@ -682,7 +703,7 @@ async function handleFriendsApi(req,res,clean,url){
     return json(res,200,{friends,incoming,outgoing});
   }
   if(req.method==="GET"&&clean==="/api/friends/search"){
-    const q=String(url.searchParams.get("q")||"").trim().replace(/[%,()]/g,"").slice(0,16);if(q.length<3)return json(res,200,{players:[]});
+    const q=String(url.searchParams.get("q")||"").trim().replace(/[%,()]/g,"").slice(0,16);if(q.length<2)return json(res,200,{players:[]});
     const rows=await supabaseAdmin(`player_profiles?username=ilike.*${encodeURIComponent(q)}*&user_id=neq.${uid}&select=user_id,username&limit=12`);
     const links=await supabaseAdmin(`player_friendships?or=(requester_id.eq.${uid},addressee_id.eq.${uid})&select=requester_id,addressee_id,status`);
     const map=new Map((links||[]).map(x=>[x.requester_id===uid?x.addressee_id:x.requester_id,x.status]));
@@ -713,6 +734,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena", supabaseConfigured });
   if (clean.startsWith("/api/auth/") || clean.startsWith("/api/player/") || clean.startsWith("/api/admin/")) return void handleAuthApi(req, res, clean);
+  if (clean.startsWith("/api/daily-streak")) return void handleDailyStreakApi(req,res,clean).catch(error=>{console.error("Daily streak API error:",error.message);if(!res.headersSent)json(res,500,{error:"Daily reward service is temporarily unavailable."});});
   if (clean.startsWith("/api/friends")) return void handleFriendsApi(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{console.error("Friends API error:",error.message);if(!res.headersSent)json(res,500,{error:"Friends service is temporarily unavailable."});});
   if (clean.startsWith("/api/forum/")) return void handleForum(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{
     console.error("Forum API error:",error.message);

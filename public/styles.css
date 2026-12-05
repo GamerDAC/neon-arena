@@ -1172,3 +1172,14 @@ button,
   #shopOverlay .shop-promo-tile > strong {font-size:12px;}
   #shopOverlay .shop-promo-tile > small {font-size:13px;}
 }
+
+
+/* v1.9.100 button clipping guard: flex/grid children must be allowed to grow around labels. */
+.actions, .room-actions, .room-code-row, .shop-ad-actions, .shop-pack-grid, .shop-promo-grid {min-width:0;}
+.actions button, .room-actions button, .room-code-row button, .shop-ad-actions button, #shopOverlay button:not(.shop-head button) {
+  min-width:0; max-width:100%; min-height:44px; height:auto; padding:10px 12px;
+  line-height:1.25; white-space:normal; overflow-wrap:anywhere; text-overflow:clip;
+}
+.actions button, .room-actions button {flex:1 1 150px;}
+.default-lobby-cta {min-width:0; width:100%; white-space:normal;}
+.default-lobby-cta span,.default-lobby-cta small {display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3;}
