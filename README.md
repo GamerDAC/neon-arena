@@ -1,10 +1,28 @@
+# NEONARENA by GamerDAC v1.9.105
+
+## v1.9.105 desktop textbox spacebar fix
+- Keyboard gameplay handlers now ignore key events originating in inputs, textareas, selects, and editable text regions.
+- Space inserts spaces normally in main-menu text fields on desktop.
+- Space is prevented for jumping only while an active match is running.
+
+
+## v1.9.103 automatic mobile mode and fullscreen behavior
+- Automatically detects supported phone and tablet devices and applies the matching layout without asking the player to choose.
+- Automatically enables touch controls on detected mobile devices.
+- On Android browsers, requests fullscreen on the first user interaction, respecting browser gesture requirements.
+- On iOS Safari, enables mobile controls and an immersive layout; standard webpages cannot programmatically enter fullscreen, so Add to Home Screen is recommended for a standalone app-like experience.
+
+## v1.9.102 crosshair shop redesign
+- Rebuilt crosshair shop entries as consistent neon cards with visible reticle previews, separated name/description/price, and styled action buttons.
+- Added responsive desktop, tablet, and mobile layouts.
+
 ## v1.9.98 non-blocking game startup repair
 
 - Removed the top-level wait for account restoration so a slow or unavailable authentication request cannot prevent the game module from attaching menu and gameplay click handlers.
 - Account restoration continues in the background. If it fails, the game reports the issue in the browser console and continues in guest mode.
 - Preserved the existing Friends system and Shift+Tab shortcut.
 
-# NEONARENA by GamerDAC v1.9.98
+# NEONARENA by GamerDAC v1.9.103
 
 ## v1.9.87 buyable crosshair cosmetics
 

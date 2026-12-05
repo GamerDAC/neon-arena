@@ -430,6 +430,29 @@ let activeTheme=(()=>{try{const t=localStorage.getItem("neonArenaTheme");return 
 let parkourCheckpointMeshes=[],parkourCheckpointData=[],parkourCheckpointIndex=0,parkourPreviousArena=null;
 let gripHeld=false;
 let socket=null, myId=null, remotes=new Map(), currentMusicByPlayer=new Map(), bots=[], shots=[], particles=[], lootItems=[], obstacles=[], itemSpawners=[], keys={}, jumpPressSerial=0, touchJumpBufferedUntil=0, yaw=0, pitch=0, playerTrailTimer=0, playerTrailHue=0, lastTrailPosition=null;
+const gamepadState={connected:false,buttons:[],moveX:0,moveY:0,lookX:0,lookY:0};
+function chatIsOpenForGamepad(){return !!$("chatPanel")?.classList.contains("chat-open");}
+function pollXboxController(){
+  const pads=navigator.getGamepads?.()||[];
+  const pad=Array.from(pads).find(item=>item&&item.connected);
+  gamepadState.connected=!!pad;
+  if(!pad){gamepadState.moveX=gamepadState.moveY=gamepadState.lookX=gamepadState.lookY=0;keys.GamepadJump=keys.GamepadSlide=keys.GamepadGrip=false;return;}
+  const axis=value=>Math.abs(value)<.16?0:Math.sign(value)*(Math.abs(value)-.16)/.84;
+  gamepadState.moveX=axis(pad.axes[0]||0);gamepadState.moveY=axis(pad.axes[1]||0);
+  gamepadState.lookX=axis(pad.axes[2]||0);gamepadState.lookY=axis(pad.axes[3]||0);
+  const pressed=index=>!!pad.buttons[index]?.pressed;
+  const was=index=>!!gamepadState.buttons[index];
+  keys.GamepadJump=pressed(0);keys.GamepadSlide=pressed(1);keys.GamepadGrip=pressed(6);
+  if(keys.GamepadJump&&!was(0))jumpPressSerial++;
+  if(pressed(7)&&running&&!paused&&!chatIsOpenForGamepad())fire();
+  if(pressed(9)&&!was(9)&&running){paused?resumeGame():pauseGame("controller");}
+  if(pressed(2)&&!was(2)&&running&&!paused){if(!$("inventoryOverlay").classList.contains("hidden"))closeInventory();else openInventory();}
+  if(pressed(3)&&!was(3)&&running&&!paused){const list=Object.keys(WEAPON_CATALOG).filter(id=>unlockedWeapons.includes(id));const current=list.indexOf(activeWeaponId);if(list.length>1)equipWeapon(list[(current+1)%list.length]);}
+  gamepadState.buttons=pad.buttons.map(button=>!!button.pressed);
+}
+window.addEventListener("gamepadconnected",()=>{if($("hint"))$("hint").textContent="XBOX CONTROLLER · LEFT STICK MOVE · RIGHT STICK LOOK · A JUMP · RT FIRE";});
+window.addEventListener("gamepaddisconnected",()=>{gamepadState.connected=false;gamepadState.buttons=[];keys.GamepadJump=keys.GamepadSlide=keys.GamepadGrip=false;});
+
 let multiplayerConfig={serverUrl:"",roomCode:"LOBBY"};
 let paused=false, pauseSource=null, gameRaf=0, collectionStreak=0, collectionStreakUntil=0;
 let activeMinigame=null,lastMinigameId=null,minigameStartAt=0,minigameTimeLimit=0,minigameProgress=0,minigameFinished=false,pauseStartedAt=0;
@@ -2117,22 +2140,40 @@ function applyDeviceFormFactor(choice){
   document.body.classList.toggle("phone-view",choice==="phone");
   document.body.classList.toggle("tablet-view",choice==="tablet");
 }
-function initDeviceFormFactor(){
+function detectMobileFormFactor(){
   const os=detectMobileOperatingSystem();
-  if(!os)return;
-  let saved="";
-  try{saved=localStorage.getItem(DEVICE_FORM_FACTOR_KEY)||"";}catch{}
-  if(saved==="phone"||saved==="tablet"){applyDeviceFormFactor(saved);return;}
-  const prompt=$("deviceFormFactorPrompt");
-  if(!prompt)return;
-  prompt.classList.remove("hidden");
-  const choose=choice=>{
-    try{localStorage.setItem(DEVICE_FORM_FACTOR_KEY,choice);}catch{}
-    applyDeviceFormFactor(choice);
-    prompt.classList.add("hidden");
-  };
-  $("devicePhoneChoice")?.addEventListener("click",()=>choose("phone"),{once:true});
-  $("deviceTabletChoice")?.addEventListener("click",()=>choose("tablet"),{once:true});
+  const ua=navigator.userAgent||"";
+  const coarse=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
+  if(!os||!coarse&&!/Android|iPhone|iPad|iPod/i.test(ua))return null;
+  const width=Math.min(window.innerWidth||screen.width||768,window.innerHeight||screen.height||1024);
+  const tablet=/iPad/i.test(ua)||(/MacIntel/i.test(navigator.platform||"")&&navigator.maxTouchPoints>1)||width>=700;
+  return {os,formFactor:tablet?"tablet":"phone"};
+}
+function initDeviceFormFactor(){
+  const device=detectMobileFormFactor();
+  if(!device)return;
+  // Phone/tablet layout and touch controls are automatic on detected mobile devices.
+  applyDeviceFormFactor(device.formFactor);
+  setMobileMode(true);
+  const prompt=$("deviceFormFactorPrompt");if(prompt)prompt.classList.add("hidden");
+  // Fullscreen must be initiated by a user gesture in most browsers. Android browsers
+  // support the standard Fullscreen API; iOS Safari does not expose it for ordinary pages.
+  if(device.os==="android"){
+    let attempted=false;
+    const enterOnGesture=()=>{
+      if(attempted)return;attempted=true;
+      const target=document.documentElement;
+      if(!document.fullscreenElement&&target.requestFullscreen){
+        try{const result=target.requestFullscreen({navigationUI:"hide"});if(result&&typeof result.catch==="function")result.catch(()=>{});}catch{}
+      }
+      updateFullscreenButtons();
+    };
+    document.addEventListener("pointerdown",enterOnGesture,{capture:true,once:true});
+    document.addEventListener("keydown",enterOnGesture,{capture:true,once:true});
+  }else if(device.os==="ios"){
+    document.body.classList.add("ios-browser-immersive");
+    if($("displayStatus"))$("displayStatus").textContent="Mobile controls are on. For the most immersive iPhone/iPad experience, use Safari Share → Add to Home Screen. iOS Safari does not allow automatic fullscreen for regular webpages.";
+  }
 }
 
 function setMobileMode(enabled){
@@ -3228,14 +3269,21 @@ function update(dt){
     }
     if(o.rotatingSpeed){o.rotation=(o.rotation||0)+o.rotatingSpeed*dt;if(o.mesh)o.mesh.rotation.y=o.rotation;}
   }
+  pollXboxController();
+  if(gamepadState.connected&&!paused&&!chatIsOpenForGamepad()){
+    yaw-=gamepadState.lookX*2.35*dt;
+    pitch=THREE.MathUtils.clamp(pitch+gamepadState.lookY*1.85*dt,-1.35,1.35);
+  }
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
+  if(gamepadState.connected&&!chatIsOpenForGamepad()){move.addScaledVector(forward,-gamepadState.moveY);move.addScaledVector(right,gamepadState.moveX);}
   const moving=move.lengthSq()>0,grounded=isPlayerGrounded();
   if((keys.ShiftLeft||keys.ShiftRight)&&moving){stamina=Math.max(0,stamina-22*dt);}else stamina=Math.min(100,stamina+13*dt);if(stamina<=0&&(keys.ShiftLeft||keys.ShiftRight))player.userData.slideUntil=0;sanity=Math.max(0,Math.min(100,sanity+(grounded?1.6:-.15)*dt));if(sanity<25&&Math.random()<dt*.8){cameraShake=Math.max(cameraShake,.025);}
   if(grounded){player.userData.airSlideJumpsUsed=0;player.userData.doubleJumpStreak=0;}
   // GRAPPLE GRIP: hold right mouse / mobile GRIP near a surface while facing it.
   let gripActive=!!player.userData.gripping;
-  if(gripHeld&&!gripActive&&nowMs>(player.userData.gripLockoutUntil||0)){
+  const gripInputHeld=gripHeld||keys.GamepadGrip;
+  if(gripInputHeld&&!gripActive&&nowMs>(player.userData.gripLockoutUntil||0)){
     const contact=findWallContact(player,PLAYER_RADIUS,1.85);
     const facing=contact?forward.dot(contact.normal.clone().negate()):0;
     if(contact&&contact.obstacle?.kind!=="boundary"&&facing>.48){
@@ -3247,14 +3295,14 @@ function update(dt){
     const elapsed=nowMs-(player.userData.gripStartedAt||nowMs);
     const contact=findWallContact(player,PLAYER_RADIUS,1.85);
     const facing=contact?forward.dot(contact.normal.clone().negate()):0;
-    if(!gripHeld){player.userData.gripping=false;player.userData.gripObstacle=null;gripActive=false;player.userData.vy=Math.min(0,player.userData.vy||0);}
+    if(!gripInputHeld){player.userData.gripping=false;player.userData.gripObstacle=null;gripActive=false;player.userData.vy=Math.min(0,player.userData.vy||0);}
     else if(!contact||facing<.2||elapsed>2450){
       player.userData.gripping=false;player.userData.gripObstacle=null;player.userData.gripLockoutUntil=nowMs+850;gripActive=false;
       const normal=player.userData.gripNormal||new THREE.Vector3(0,0,1);player.position.addScaledVector(normal,.22);player.userData.vy=-2.8;
       wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,.8,0)),0xffb347);cameraShake=Math.max(cameraShake,.13);feed(elapsed>2450?"GRIP SLIPPED · REGRAB OR JUMP!":"GRIP LOST · FIND ANOTHER EDGE");sfx("hurt");
     }
   }
-  const slideHeld=!!(keys.ShiftLeft||keys.ShiftRight),slideActive=nowMs<(player.userData.slideUntil||0);
+  const slideHeld=!!(keys.ShiftLeft||keys.ShiftRight||keys.GamepadSlide),slideActive=nowMs<(player.userData.slideUntil||0);
   if(slideHeld&&stamina>=12&&!slideActive&&nowMs>(player.userData.slideCooldown||0)){stamina=Math.max(0,stamina-12);
     const slideDir=moving?move.clone().normalize():new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     player.userData.slideDir.copy(slideDir);player.userData.slideStartedAt=nowMs;player.userData.slideUntil=nowMs+760;player.userData.slideCooldown=nowMs+(grounded?420:360);player.userData.slideMomentum=0;
@@ -3303,7 +3351,7 @@ function update(dt){
   }
   const laser=obstacles.find(o=>o.shape==="laser-wall"&&Math.abs(player.position.x-o.x)<o.hx+.55&&Math.abs(player.position.z-o.z)<o.hz+.55&&player.position.y<o.height+o.elevation);
   if(laser&&nowMs>(player.userData.laserHitAt||0)){player.userData.laserHitAt=nowMs+650;applyIncomingDamage(9);damageFlash();sfx("hurt");feed(shield>0?"LASER WALL · SHIELD DAMAGED":"LASER WALL · HEALTH DRAINING");}
-  const jumpInputActive=keys.Space||nowMs<touchJumpBufferedUntil;
+  const jumpInputActive=keys.Space||keys.GamepadJump||nowMs<touchJumpBufferedUntil;
   const freshJumpPress=jumpPressSerial>(player.userData.jumpPressConsumed||0);
   if(jumpInputActive&&freshJumpPress&&(player.userData.vy||0)===0){
     player.userData.jumpPressConsumed=jumpPressSerial;
@@ -3707,6 +3755,10 @@ window.addEventListener("keydown",e=>{
   if(paused)resumeGame();else pauseGame("escape");
 },true);
 document.addEventListener("keydown",e=>{
+  // Never consume typing/navigation keys while the player is editing a form field.
+  // In particular, Space must insert a normal space in the main-menu text boxes.
+  const typingTarget=e.target?.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]');
+  if(typingTarget||e.target?.isContentEditable)return;
   const chatPanel=$("chatPanel"),chatOpen=!!chatPanel?.classList.contains("chat-open");
   // While chat is open, no gameplay key (WASD, jump, inventory, emotes, etc.) may fire.
   if(chatOpen){if(e.target!==$("chatInput")&&e.code!=="Escape")return; if(e.target===$("chatInput"))return;}
@@ -3748,7 +3800,7 @@ document.addEventListener("keydown",e=>{
     if(weaponKey&&unlockedWeapons.includes(weaponKey)){e.preventDefault();equipWeapon(weaponKey);}
     return;
   }
-  if(e.code==="Space"&&!keys.Space){jumpPressSerial++;}keys[e.code]=true;if(e.code==="Space"||e.code==="ShiftLeft"||e.code==="ShiftRight")e.preventDefault();
+  if(e.code==="Space"&&!keys.Space){jumpPressSerial++;}keys[e.code]=true;if(running&&(e.code==="Space"||e.code==="ShiftLeft"||e.code==="ShiftRight"))e.preventDefault();
 });
 document.addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="Space"&&player?.userData)player.userData.wallJumpReady=true;});
 // Losing the tab/window freezes the match; returning never auto-resumes it.

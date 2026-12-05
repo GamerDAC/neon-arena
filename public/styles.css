@@ -1183,3 +1183,133 @@ button,
 .actions button, .room-actions button {flex:1 1 150px;}
 .default-lobby-cta {min-width:0; width:100%; white-space:normal;}
 .default-lobby-cta span,.default-lobby-cta small {display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3;}
+
+
+/* v1.9.102 CROSSHAIR SHOP CARD REDESIGN
+   Strongly scoped rules keep crosshair entries from collapsing into text-only rows. */
+#shopOverlay #shopCrosshairs.crosshair-shop-grid {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:stretch;
+  gap:14px;
+  margin-top:14px;
+}
+#shopOverlay #shopCrosshairs > .crosshair-shop-card {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:10px;
+  min-width:0;
+  min-height:250px;
+  height:100%;
+  padding:12px;
+  border:1px solid #315675;
+  border-radius:13px;
+  background:linear-gradient(155deg,#142b49 0%,#0b172b 72%);
+  box-shadow:inset 0 1px 0 #ffffff10,0 5px 16px #0003;
+}
+#shopOverlay #shopCrosshairs > .crosshair-shop-card.equipped {
+  border-color:#57edc0;
+  background:linear-gradient(155deg,#16443f 0%,#0b1d2c 78%);
+  box-shadow:inset 0 0 0 1px #57edc033,0 0 16px #57edc018;
+}
+#shopOverlay #shopCrosshairs .crosshair-preview {
+  display:grid !important;
+  position:relative;
+  flex:0 0 78px;
+  width:100%;
+  height:78px;
+  min-height:78px;
+  border:1px solid #315a78;
+  border-radius:10px;
+  background:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px),radial-gradient(ellipse at center,#1b4263,#081321 74%);
+  background-size:16px 16px,16px 16px,auto;
+  overflow:hidden;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-info {
+  display:flex !important;
+  flex:1 1 auto;
+  flex-direction:column !important;
+  align-items:stretch;
+  gap:6px;
+  min-width:0;
+  width:100%;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-info > strong,
+#shopOverlay #shopCrosshairs .crosshair-shop-info > small,
+#shopOverlay #shopCrosshairs .crosshair-shop-info > .crosshair-price {
+  display:block !important;
+  position:static;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  height:auto;
+  min-height:0;
+  margin:0;
+  padding:0;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+  line-height:1.4;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-info > strong {
+  color:#effcff;
+  font:800 11px Orbitron,Arial,sans-serif;
+  letter-spacing:.45px;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-info > small {
+  color:#a9bfd2;
+  font:600 13px Rajdhani,Arial,sans-serif;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-info > .crosshair-price {
+  margin-top:auto;
+  padding-top:4px;
+  color:#ffdc91;
+  font:800 10px Orbitron,Arial,sans-serif;
+  letter-spacing:.45px;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-card > button.shop-pack-buy {
+  display:flex !important;
+  flex:0 0 auto;
+  align-self:stretch;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:42px;
+  height:auto;
+  margin:0;
+  padding:10px 9px;
+  border:1px solid #f5d27d;
+  border-radius:9px;
+  background:linear-gradient(180deg,#ffe7a5,#f4bd50);
+  color:#34220d;
+  box-shadow:0 3px 0 #95602a;
+  font:900 10px Orbitron,Arial,sans-serif;
+  letter-spacing:.3px;
+  line-height:1.3;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  overflow:visible;
+}
+#shopOverlay #shopCrosshairs .crosshair-shop-card > button.shop-pack-buy:disabled {
+  border-color:#426b72;
+  background:linear-gradient(180deg,#31545c,#1a3540);
+  color:#c5f7eb;
+  box-shadow:none;
+  opacity:1;
+}
+@media(max-width:760px){
+  #shopOverlay #shopCrosshairs.crosshair-shop-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px;}
+}
+@media(max-width:480px){
+  #shopOverlay #shopCrosshairs.crosshair-shop-grid {grid-template-columns:1fr !important;}
+  #shopOverlay #shopCrosshairs > .crosshair-shop-card {display:grid !important;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;min-height:0;}
+  #shopOverlay #shopCrosshairs .crosshair-preview {grid-column:1;grid-row:1 / span 2;height:88px;min-height:88px;}
+  #shopOverlay #shopCrosshairs .crosshair-shop-info {grid-column:2;grid-row:1;}
+  #shopOverlay #shopCrosshairs .crosshair-shop-card > button.shop-pack-buy {grid-column:2;grid-row:2;}
+}
