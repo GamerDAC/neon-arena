@@ -2939,13 +2939,13 @@ function buildWorldMode(){
 }
 
 function buildPotatoMode(){
-  // A deliberately tiny, Doom-inspired maze: chunky walls, flat colors, no decorative lighting.
-  scene.background=new THREE.Color(0x171923);scene.fog=new THREE.Fog(0x171923,18,62);
-  const floorMat=new THREE.MeshLambertMaterial({color:0x343844});
-  const wallMat=new THREE.MeshLambertMaterial({color:0x626a78});
-  const trimMat=new THREE.MeshBasicMaterial({color:0x9ca3af});
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(116,116),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=.006;scene.add(floor);
-  // Fixed maze layout. Each wall is also registered for player and projectile collision.
+  // Ultra-low-cost maze: flat materials, one instanced wall draw call, no decorative meshes.
+  scene.background=new THREE.Color(0x171923);
+  scene.fog=null;
+  const floorMat=new THREE.MeshBasicMaterial({color:0x343844});
+  const wallMat=new THREE.MeshBasicMaterial({color:0x626a78});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(116,100),floorMat);
+  floor.rotation.x=-Math.PI/2;floor.position.y=.006;scene.add(floor);
   const map=[
     "###################","#.....#...........#","#.##..#.###.###...#","#..#..#...#...#...#",
     "##.#.####.#.#.#.###","#..#......#.#.....#","#.########.#.##...#","#........#.#......#",
@@ -2953,17 +2953,40 @@ function buildPotatoMode(){
     "#.##########.###..#","#..............#..#","###################"
   ];
   const cell=5.8,offsetX=-(map[0].length*cell)/2,offsetZ=-(map.length*cell)/2;
+  let wallCount=0;for(const row of map)for(const ch of row)if(ch==="#")wallCount++;
+  const walls=new THREE.InstancedMesh(new THREE.BoxGeometry(cell,5.2,cell),wallMat,wallCount);
+  walls.frustumCulled=false;
+  const dummy=new THREE.Object3D();let index=0;
   for(let rz=0;rz<map.length;rz++)for(let cx=0;cx<map[rz].length;cx++)if(map[rz][cx]==="#"){
     const x=offsetX+cx*cell+cell/2,z=offsetZ+rz*cell+cell/2;
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(cell,5.2,cell),wallMat);mesh.position.set(x,2.6,z);scene.add(mesh);
-    obstacles.push({x,z,hx:cell/2,hz:cell/2,height:5.2,elevation:0,mesh,kind:"potato-wall",shape:"box"});
-    const stripe=new THREE.Mesh(new THREE.BoxGeometry(cell*.94,.12,.12),trimMat);stripe.position.set(x,4.9,z-cell*.48);scene.add(stripe);
+    dummy.position.set(x,2.6,z);dummy.updateMatrix();walls.setMatrixAt(index++,dummy.matrix);
+    obstacles.push({x,z,hx:cell/2,hz:cell/2,height:5.2,elevation:0,mesh:walls,kind:"potato-wall",shape:"box"});
   }
+  walls.instanceMatrix.needsUpdate=true;scene.add(walls);
   player.position.set(offsetX+cell*1.5,0,offsetZ+cell*1.5);yaw=0;pitch=0;
-  feed("POTATO MODE · CLASSIC MAZE FPS · FIND THE BOTS AND SURVIVE");
+  feed("POTATO MODE · LOW-POWER CLASSIC FPS · FIND THE BOTS AND SURVIVE");
+}
+
+function buildPotatoArena(){
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(75,Math.max(1,innerWidth)/Math.max(1,innerHeight),.1,180);
+  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power",alpha:false,stencil:false,depth:true,preserveDrawingBuffer:false});
+  renderer.setPixelRatio(.5);renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));renderer.shadowMap.enabled=false;
+  renderer.toneMapping=THREE.NoToneMapping;
+  if("outputColorSpace" in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);Object.assign(renderer.domElement.style,{position:"fixed",inset:"0",zIndex:"0",imageRendering:"pixelated"});
+  scene.add(new THREE.HemisphereLight(0xffffff,0x555566,1.25));
+  player=new THREE.Group();scene.add(player);player.position.set(0,0,8);player.userData.vy=0;player.userData.slideUntil=0;player.userData.slideCooldown=0;player.userData.slideStartedAt=0;player.userData.slideDir=new THREE.Vector3(0,0,-1);player.userData.slideMomentum=0;
+  camera.position.set(0,1.7,0);player.add(camera);
+  const gun=new THREE.Group(),gunMat=new THREE.MeshBasicMaterial({color:0x8994a5});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.22,.18,.58),gunMat);body.position.set(.28,-.25,-.52);gun.add(body);
+  const barrel=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.34),new THREE.MeshBasicMaterial({color:0x3d4654}));barrel.position.set(.28,-.19,-.91);gun.add(barrel);
+  gun.userData.barrel=barrel;gun.userData.weaponMat=gunMat;camera.add(gun);player.userData.gun=gun;
+  obstacles=[];buildPotatoMode();spawnBots(3);clock=new THREE.Clock();cameraShake=0;gunKick=0;
+  updateWalletUI();
 }
 
 function buildArena(){
+  if(mode==="potato"){buildPotatoArena();return;}
   const theme={...selectedArena.theme,...((({background,floor,grid,wall,accent})=>({background,floor,grid,wall,accent}))(UI_THEMES[activeTheme]))};
   scene=new THREE.Scene();scene.background=new THREE.Color(theme.background);scene.fog=new THREE.Fog(theme.background,48,128);
   camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,320);camera.position.set(0,1.7,0);
@@ -3028,7 +3051,6 @@ function buildArena(){
   const muzzle=new THREE.PointLight(theme.accent,0,4);muzzle.position.set(.28,-.22,-1.57);gun.add(muzzle);gun.userData.muzzle=muzzle;gun.userData.weaponMat=gunMat;gun.userData.barrel=barrel;camera.add(gun);scene.add(camera);player.userData.gun=gun;updateWeaponPresentation();
   clock=new THREE.Clock();cameraShake=0;gunKick=0;
   if(mode==="world"){buildWorldMode();}
-  if(mode==="potato"){buildPotatoMode();spawnBots(5);}
   if(mode==="bots"){
     if((selectedArena.botSpawners||[]).length){spawnBots(4);for(const spawner of selectedArena.botSpawners)spawnBots(spawner.count||2,spawner);}
     else spawnBots(6);
@@ -3706,7 +3728,7 @@ function update(dt){
   if(mode==="lan"||mode==="world"){networkAccum+=dt;if(networkAccum>=1/15){sendState();networkAccum=0;}}
 }
 function distancePointSegment(point,a,b){const ab=b.clone().sub(a),t=THREE.MathUtils.clamp(point.clone().sub(a).dot(ab)/(ab.lengthSq()||1),0,1);return point.distanceTo(a.clone().addScaledVector(ab,t));}
-function animate(timestamp=performance.now()){if(!running||paused)return;gameRaf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);const interval=fpsLimit?1000/fpsLimit:0;if(!interval||timestamp-lastRenderAt>=interval){renderer.render(scene,camera);lastRenderAt=timestamp;}}
+function animate(timestamp=performance.now()){if(!running||paused)return;gameRaf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);const interval=mode==="potato"?1000/30:(fpsLimit?1000/fpsLimit:0);if(!interval||timestamp-lastRenderAt>=interval){renderer.render(scene,camera);lastRenderAt=timestamp;}}
 function pauseGame(source="manual"){
   if(!running||paused)return;paused=true;pauseSource=source;keys={};pauseStartedAt=performance.now();clock.stop();cancelAnimationFrame(gameRaf);gameRaf=0;document.exitPointerLock?.();
   $("pauseOverlay").classList.toggle("hidden",source==="tutorial");

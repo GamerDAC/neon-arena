@@ -1,6 +1,14 @@
-# NEONARENA by GamerDAC v1.9.113
+# NEONARENA by GamerDAC v1.9.114
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.114 Potato Mode performance overhaul
+- Rebuilt Potato Mode to use a dedicated low-power renderer instead of initializing the full detailed arena.
+- Uses half-resolution rendering, a 30 FPS cap, no shadows, no post-processing/tone mapping, and flat unlit materials.
+- Replaced individually rendered maze walls with one instanced wall mesh to reduce draw calls.
+- Reduced the Potato Mode bot count from five to three and skipped unnecessary arena props and loot setup.
+- Added the same low-power Potato Mode path to the standalone browser build.
+- Other modes keep their existing graphics settings and rendering path.
 
 ## v1.9.113 Item Path
 - Added a repeatable reward track to the shop: first reward free, second step priced at $1.99, followed by four free rewards.
