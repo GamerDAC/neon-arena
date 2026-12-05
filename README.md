@@ -1,10 +1,10 @@
-## v1.9.94 non-blocking game startup repair
+## v1.9.95 non-blocking game startup repair
 
 - Removed the top-level wait for account restoration so a slow or unavailable authentication request cannot prevent the game module from attaching menu and gameplay click handlers.
 - Account restoration continues in the background. If it fails, the game reports the issue in the browser console and continues in guest mode.
 - Preserved the existing Friends system and Shift+Tab shortcut.
 
-# NEONARENA by GamerDAC v1.9.94
+# NEONARENA by GamerDAC v1.9.95
 
 ## v1.9.87 buyable crosshair cosmetics
 
@@ -171,3 +171,6 @@ Do not reintroduce any client-side `givecoins` command or other public coin-gran
 ## v1.9.93 UI reliability patch
 - Fixed keyboard shortcut overlap so Shift+Tab opens Friends without also toggling the player roster. Plain Tab continues to toggle the roster.
 - Added explicit button types to menu, shop, and Friends controls to prevent accidental form submission behavior.
+
+
+Version 1.9.95: removed the Friends menu button, Friends overlay, and Shift+Tab Friends shortcut from the client interface.

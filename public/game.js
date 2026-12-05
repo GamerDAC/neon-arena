@@ -10,19 +10,6 @@ initNeonAuth().catch(error => {
   console.warn("NEONARENA account initialization failed; continuing in guest mode.", error);
   window.dispatchEvent(new CustomEvent("neon-auth-init-error", { detail: { message: error?.message || "Account initialization failed." } }));
 });
-// Register the Friends controls before the larger overlay initializer runs.
-// This keeps the social menu usable even if an unrelated overlay has an initialization problem.
-window.addEventListener("keydown", event => {
-  if (event.code !== "Tab" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  const panel = document.getElementById("friendsOverlay");
-  if (panel && !panel.classList.contains("hidden")) closeFriends();
-  else openFriends();
-}, true);
-const earlyFriendsButton = document.getElementById("friendsMenuBtn");
-if (earlyFriendsButton) earlyFriendsButton.addEventListener("click", event => { event.preventDefault(); openFriends(); });
 const SHOP_TEST_ADMIN = () => isNeonShopTestAdmin();
 const TUTORIAL_KEY="neonArenaTutorialSeen";
 function showFirstPlayTutorial(){
@@ -3720,8 +3707,6 @@ window.addEventListener("keydown",e=>{
   if(paused)resumeGame();else pauseGame("escape");
 },true);
 document.addEventListener("keydown",e=>{
-  const friendsPanel=$("friendsOverlay"),friendsOpen=!!friendsPanel&&!friendsPanel.classList.contains("hidden");
-  if(friendsOpen)return;
   const chatPanel=$("chatPanel"),chatOpen=!!chatPanel?.classList.contains("chat-open");
   // While chat is open, no gameplay key (WASD, jump, inventory, emotes, etc.) may fire.
   if(chatOpen){if(e.target!==$("chatInput")&&e.code!=="Escape")return; if(e.target===$("chatInput"))return;}
@@ -3820,28 +3805,8 @@ let currentGamerDACAccount={id:null,username:"GUEST"};
 let accountStateReady=true;
 function requireGamerDACAccount(){return true;}
 
-// Persistent player-to-player forum.
-let activeForumThreadId=null;
-let activeFriendId=null,friendRefreshTimer=null;
-async function friendsApi(path,method="GET",body){const token=getNeonAuthToken();if(!token)throw new Error("Sign in to use Friends.");const response=await fetch(path,{method,headers:{Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Friends request failed.");return data;}
-function friendEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
-function friendsStatus(text){const n=$("friendsStatus");if(n)n.textContent=text;}
-function openFriends(){const panel=$("friendsOverlay");if(!panel)return;panel.classList.remove("hidden");for(const k of Object.keys(keys))keys[k]=false;if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock?.();refreshFriends();clearInterval(friendRefreshTimer);friendRefreshTimer=setInterval(()=>{if(!panel.classList.contains("hidden")){refreshFriends();if(activeFriendId)loadFriendMessages();}},15000);}
-function closeFriends(){const panel=$("friendsOverlay");panel?.classList.add("hidden");clearInterval(friendRefreshTimer);friendRefreshTimer=null;if(running&&!paused&&!mobileModeEnabled)renderer?.domElement.requestPointerLock?.();}
-async function refreshFriends(){try{const data=await friendsApi("/api/friends");const list=$("friendsList"),incoming=$("friendsIncoming");list.replaceChildren();incoming.replaceChildren();$("friendsCount").textContent=data.friends.length;$("friendsIncomingCount").textContent=data.incoming.length;
- for(const f of data.friends){const row=friendEl("div","friend-row"),dot=friendEl("i","friend-online"),name=friendEl("span","friend-name",f.username),chat=friendEl("button","","CHAT"),remove=friendEl("button","","×");chat.addEventListener("click",()=>openFriendChat(f));remove.title="Remove friend";remove.addEventListener("click",async()=>{if(!confirm(`Remove ${f.username} from your friends?`))return;try{await friendsApi(`/api/friends/${f.id}`,"DELETE");if(activeFriendId===f.id){activeFriendId=null;$("friendsChatHeading").textContent="SELECT A FRIEND TO CHAT";$("friendsMessages").replaceChildren();}refreshFriends();}catch(e){friendsStatus(e.message);}});row.append(dot,name,chat,remove);list.append(row);}
- for(const f of data.incoming){const row=friendEl("div","friend-row",f.username),accept=friendEl("button","","ACCEPT"),ignore=friendEl("button","","IGNORE");accept.addEventListener("click",async()=>{try{await friendsApi(`/api/friends/${f.id}/accept`,"POST",{});refreshFriends();}catch(e){friendsStatus(e.message);}});ignore.addEventListener("click",async()=>{try{await friendsApi(`/api/friends/${f.id}`,"DELETE");refreshFriends();}catch(e){friendsStatus(e.message);}});row.append(accept,ignore);incoming.append(row);}
- if(!data.friends.length)list.append(friendEl("p","friends-status-note","No friends yet. Search for players above."));if(!data.incoming.length)incoming.append(friendEl("p","friends-status-note","No incoming requests."));friendsStatus("Friends are saved to your NEONARENA account.");
- }catch(e){friendsStatus(e.message);}}
-async function searchFriends(){const q=$("friendsSearchInput").value.trim(),root=$("friendsSearchResults");root.replaceChildren();if(q.length<3){friendsStatus("Enter at least 3 characters to search.");return;}try{const data=await friendsApi(`/api/friends/search?q=${encodeURIComponent(q)}`);if(!data.players.length)root.append(friendEl("p","","No players found."));for(const player of data.players){const row=friendEl("div","friend-row",player.username);if(player.status==="none"){const add=friendEl("button","","ADD");add.addEventListener("click",async()=>{try{await friendsApi("/api/friends/request","POST",{userId:player.id});add.textContent="SENT";add.disabled=true;}catch(e){friendsStatus(e.message);}});row.append(add);}else row.append(friendEl("small","",player.status.toUpperCase()));root.append(row);}friendsStatus(`${data.players.length} player(s) found.`);}catch(e){friendsStatus(e.message);}}
-async function openFriendChat(friend){activeFriendId=friend.id;$("friendsChatHeading").textContent=`PRIVATE CHAT · ${friend.username}`;await loadFriendMessages();}
-async function loadFriendMessages(){if(!activeFriendId)return;try{const data=await friendsApi(`/api/friends/${activeFriendId}/messages`),root=$("friendsMessages");root.replaceChildren();for(const m of data.messages){const row=friendEl("div",`friend-message ${m.sender_id===activeFriendId?"":"mine"}`,m.body);row.append(friendEl("small","",new Date(m.created_at).toLocaleString()));root.append(row);}root.scrollTop=root.scrollHeight;}catch(e){friendsStatus(e.message);}}
-async function sendFriendMessage(event){event.preventDefault();const input=$("friendsMessageInput"),body=input.value.trim();if(!activeFriendId||!body)return;try{await friendsApi(`/api/friends/${activeFriendId}/messages`,"POST",{body});input.value="";await loadFriendMessages();}catch(e){friendsStatus(e.message);}}
-function initFriends(){if(!$("friendsOverlay"))return;$("friendsCloseBtn")?.addEventListener("click",closeFriends);$("friendsSearchBtn")?.addEventListener("click",searchFriends);$("friendsSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends();});$("friendsMessageForm")?.addEventListener("submit",sendFriendMessage);$("friendsOverlay")?.addEventListener("click",e=>{if(e.target===$("friendsOverlay"))closeFriends();});}
-initFriends();
-
 window.addEventListener("neon-playtime-warning",event=>{const used=Number(event.detail?.minutesUsed)||27000;const remaining=Math.max(0,Math.floor((30000-used)/60));feed(`PLAYTIME NOTICE · ${remaining} HOURS REMAINING THIS MONTH`);});
 window.addEventListener("neon-playtime-blocked",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");});
 window.addEventListener("neon-playtime-limit",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");stop();});
-window.addEventListener("neon-auth-signout",()=>{closeFriends();if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
+window.addEventListener("neon-auth-signout",()=>{if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
 
