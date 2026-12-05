@@ -1,6 +1,6 @@
 {
   "name": "neonarena-by-gamerdac",
-  "version": "1.9.72",
+  "version": "1.9.73",
   "private": true,
   "description": "NEONARENA by GamerDAC FPS with Supabase accounts, cloud player saves, and monthly playtime controls",
   "scripts": {

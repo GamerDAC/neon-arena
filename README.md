@@ -1,8 +1,8 @@
-# NEONARENA by GamerDAC v1.9.72
+# NEONARENA by GamerDAC v1.9.73
 
 NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a community forum.
 
-## v1.9.72 account and cloud-save update
+## v1.9.73 account and cloud-save update
 
 This version uses **Supabase Auth and Supabase Database**. Render hosts the Node.js game server only. There is no Render PostgreSQL dependency.
 
@@ -72,3 +72,8 @@ The included `render.yaml` provisions only a Node web service. It does not creat
 ## Previous security requirement
 
 Do not reintroduce any client-side `givecoins` command or other public coin-granting test helper. Administrative rewards must be authenticated and enforced by the server.
+
+
+### v1.9.73
+- Removed the floating account/sign-out badge from the top corner.
+- Moved the signed-in account label and SIGN OUT button into the normal page flow at the bottom of the main menu.
