@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { initNeonAuth, getNeonAuthToken, saveNeonPlayerData, startNeonPlaySession, endNeonPlaySession } from "./auth.js";
+import { initNeonAuth, getNeonAuthToken, saveNeonPlayerData, startNeonPlaySession, endNeonPlaySession, isNeonShopTestAdmin, runNeonShopTestAction } from "./auth.js";
 
 const IS_STANDALONE = location.protocol === "file:" || window.NEON_STANDALONE === true || new URLSearchParams(location.search).has("standalone");
 const $ = (id) => document.getElementById(id);
 await initNeonAuth();
+const SHOP_TEST_ADMIN = isNeonShopTestAdmin();
 const TUTORIAL_KEY="neonArenaTutorialSeen";
 function showFirstPlayTutorial(){
   let seen=false;try{seen=localStorage.getItem(TUTORIAL_KEY)==="1";}catch{}
@@ -2021,7 +2022,34 @@ function initMobileControls(){
   slideButton?.addEventListener("pointerdown",event=>{event.preventDefault();if(!running||paused)return;slideButton.setPointerCapture?.(event.pointerId);keys.ShiftLeft=true;slideButton.classList.add("is-held");});
   ["pointerup","pointercancel","lostpointercapture"].forEach(type=>slideButton?.addEventListener(type,releaseSlide));
 }
+async function runShopAdminTest(payload, statusNode, button){
+  if(!SHOP_TEST_ADMIN||!statusNode||!button)return;
+  button.disabled=true;statusNode.textContent="Updating your test wallet…";
+  try{
+    const result=await runNeonShopTestAction(payload);
+    coins=Math.max(0,Math.floor(Number(result.coins)||0));tokens=Math.max(0,Math.floor(Number(result.tokens)||0));
+    saveWallet();updateShopUI();renderInventory();
+    statusNode.textContent=`TEST WALLET UPDATED · ${coins.toLocaleString()} COINS · ${tokens.toLocaleString()} TOKENS`;
+  }catch(error){statusNode.textContent=error.message||"Could not update test wallet.";}
+  finally{button.disabled=false;}
+}
+function initShopAdminTestTools(){
+  const panel=$("shopTestAdminPanel");if(!panel)return;
+  panel.classList.toggle("hidden",!SHOP_TEST_ADMIN);
+  if(!SHOP_TEST_ADMIN)return;
+  panel.addEventListener("click",event=>{
+    const button=event.target.closest("[data-shop-test-action]");if(!button||button.disabled)return;
+    const action=button.dataset.shopTestAction;
+    const status=$("shopTestStatus");
+    if(action==="reset"){
+      if(!window.confirm("Reset your NEONARENA test wallet to zero coins and tokens?"))return;
+      runShopAdminTest({action:"reset"},status,button);return;
+    }
+    runShopAdminTest({action:"grant",coins:Number(button.dataset.coins||0),tokens:Number(button.dataset.tokens||0)},status,button);
+  });
+}
 function initGameOverlays(){
+  initShopAdminTestTools();
   $("battlePassBtn")?.addEventListener("click",openBattlePass);$("battlePassCloseBtn")?.addEventListener("click",closeBattlePass);
   $("profileBtn")?.addEventListener("click",openProfile);$("profileCloseBtn")?.addEventListener("click",closeProfile);
   $("myHomeBtn")?.addEventListener("click",openMyHome);$("myHomeCloseBtn")?.addEventListener("click",closeMyHome);

@@ -57,6 +57,9 @@ function json(res, status, body) {
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || "";
+const SHOP_TEST_MODE = ["true", "1", "yes", "on"].includes(String(process.env.NEONARENA_SHOP_TEST_MODE || "").toLowerCase());
+const SHOP_TEST_ADMIN_EMAILS = new Set(String(process.env.NEONARENA_ADMIN_EMAILS || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean));
+const SHOP_TEST_ADMIN_USER_IDS = new Set(String(process.env.NEONARENA_ADMIN_USER_IDS || "").split(",").map(value => value.trim().toLowerCase()).filter(value => /^[0-9a-f-]{36}$/i.test(value)));
 const supabaseConfigured = !!(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && SUPABASE_SECRET_KEY);
 const wsTickets = new Map();
 const activeAccountSockets = new Map();
@@ -98,8 +101,58 @@ function bearerToken(req) {
   return match ? match[1].trim() : "";
 }
 async function authenticatedUser(req) { return verifySupabaseToken(bearerToken(req)); }
+function isShopTestAdmin(user) {
+  if (!SHOP_TEST_MODE || !user?.id) return false;
+  const email = String(user.email || "").trim().toLowerCase();
+  return SHOP_TEST_ADMIN_USER_IDS.has(String(user.id).toLowerCase()) || (!!email && SHOP_TEST_ADMIN_EMAILS.has(email));
+}
+async function handleShopTestApi(req, res, clean) {
+  try {
+    const user = await authenticatedUser(req);
+    if (!user) return json(res, 401, { error: "Please sign in again." });
+    if (!isShopTestAdmin(user)) return json(res, 403, { error: "Shop test tools are not enabled for this account." });
+    const rows = await supabaseAdmin(`player_saves?user_id=eq.${user.id}&select=coins,total_xp,career_profile`);
+    const current = rows?.[0] || { coins: 0, total_xp: 0, career_profile: {} };
+    const currentProfile = current.career_profile && typeof current.career_profile === "object" ? current.career_profile : {};
+    const currentCoins = Math.max(0, Math.floor(Number(current.coins) || 0));
+    const currentTokens = Math.max(0, Math.floor(Number(currentProfile.tokens) || 0));
+    if (req.method === "GET" && clean === "/api/admin/shop-test") {
+      return json(res, 200, { enabled: true, coins: currentCoins, tokens: currentTokens });
+    }
+    if (req.method === "POST" && clean === "/api/admin/shop-test") {
+      const body = await readJsonBody(req, 3000);
+      const action = String(body.action || "");
+      const safeAmount = value => Math.max(0, Math.min(10000000, Math.floor(Number(value) || 0)));
+      let coins = currentCoins, tokens = currentTokens;
+      if (action === "grant") {
+        coins = Math.min(1000000000, currentCoins + safeAmount(body.coins));
+        tokens = Math.min(100000000, currentTokens + safeAmount(body.tokens));
+      } else if (action === "reset") {
+        coins = 0; tokens = 0;
+      } else {
+        return json(res, 400, { error: "Unknown shop test action." });
+      }
+      const nextProfile = { ...currentProfile, tokens };
+      const payload = { user_id: user.id, coins, total_xp: Math.max(0, Math.floor(Number(current.total_xp) || 0)), career_profile: nextProfile };
+      if (rows?.length) {
+        await supabaseAdmin(`player_saves?user_id=eq.${user.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ coins, career_profile: nextProfile }) });
+      } else {
+        await supabaseAdmin("player_saves?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(payload) });
+      }
+      try {
+        await supabaseAdmin("security_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: user.id, event_type: "admin_shop_test", details: { action, coins_delta: coins - currentCoins, tokens_delta: tokens - currentTokens } }) });
+      } catch (logError) { console.warn("Shop test audit log skipped:", logError.message); }
+      return json(res, 200, { ok: true, coins, tokens });
+    }
+    return json(res, 404, { error: "Shop test endpoint not found." });
+  } catch (error) {
+    console.error("Shop test API error:", error.message);
+    return json(res, 400, { error: error.message || "Shop test request failed." });
+  }
+}
 async function handleAuthApi(req, res, clean) {
   try {
+    if (clean === "/api/admin/shop-test") return void await handleShopTestApi(req, res, clean);
     if (req.method === "POST" && clean === "/api/auth/signup") {
       const body = await readJsonBody(req, 5000);
       const email = String(body.email || "").trim().toLowerCase();
@@ -612,7 +665,7 @@ const server = http.createServer((req, res) => {
   catch { res.writeHead(400); return res.end("Bad request"); }
 
   if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena", supabaseConfigured });
-  if (clean.startsWith("/api/auth/") || clean.startsWith("/api/player/")) return void handleAuthApi(req, res, clean);
+  if (clean.startsWith("/api/auth/") || clean.startsWith("/api/player/") || clean.startsWith("/api/admin/")) return void handleAuthApi(req, res, clean);
   if (clean.startsWith("/api/forum/")) return void handleForum(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{
     console.error("Forum API error:",error.message);
     if(!res.headersSent)json(res,500,{error:"Community forum error. Please try again shortly."});

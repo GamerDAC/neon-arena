@@ -5,6 +5,7 @@ let readyResolve;
 let playHeartbeatTimer = null;
 let playtimeWarned = false;
 let playSessionActive = false;
+let shopTestAdmin = false;
 const ready = new Promise(resolve => { readyResolve = resolve; });
 
 function authMessage(message, isError = false) {
@@ -20,6 +21,7 @@ function storeSession(value) {
 }
 function clearSession() {
   session = null;
+  shopTestAdmin = false;
   try { localStorage.removeItem(SESSION_KEY); } catch {}
   updateAccountBadge();
 }
@@ -40,6 +42,15 @@ async function api(path, body, token) {
   if (!response.ok) throw new Error(result.error || result.message || `Request failed (${response.status}).`);
   return result;
 }
+async function refreshShopTestAdmin() {
+  shopTestAdmin = false;
+  if (!session?.access_token) return false;
+  try {
+    const result = await api("/api/admin/shop-test", undefined, session.access_token);
+    shopTestAdmin = result?.enabled === true;
+  } catch { shopTestAdmin = false; }
+  return shopTestAdmin;
+}
 async function restoreSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
@@ -52,6 +63,7 @@ async function restoreSession() {
       storeSession(refreshed);
     } else storeSession(saved);
     await loadPlayerData();
+    await refreshShopTestAdmin();
     return true;
   } catch (error) {
     clearSession();
@@ -132,6 +144,7 @@ async function submitAuth(event) {
       storeSession(result);
     }
     await loadPlayerData();
+    await refreshShopTestAdmin();
     authMessage("Signed in. Welcome to the arena!");
     hideAuth();
     readyResolve(true);
@@ -198,6 +211,7 @@ export async function initNeonAuth() {
       storeSession({ access_token: accessToken, refresh_token: refreshToken, expires_in: Number(fragment.get("expires_in") || 3600), user: identity.user });
       history.replaceState(null, "", location.pathname + location.search);
       await loadPlayerData();
+      await refreshShopTestAdmin();
       hideAuth();
       readyResolve(true);
       return true;
@@ -212,5 +226,10 @@ export async function initNeonAuth() {
   return ready;
 }
 export function getNeonAuthToken() { return session?.access_token || ""; }
+export function isNeonShopTestAdmin() { return shopTestAdmin; }
+export async function runNeonShopTestAction(payload) {
+  if (!shopTestAdmin || !session?.access_token) throw new Error("Admin shop test access is not enabled.");
+  return api("/api/admin/shop-test", payload, session.access_token);
+}
 export function getNeonAuthUser() { return session?.user || null; }
 export function saveNeonPlayerData(payload) { savePlayerData(payload); }

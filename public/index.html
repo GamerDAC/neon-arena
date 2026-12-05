@@ -221,6 +221,9 @@ button:active{transform:translateY(1px)}
 .shop-item b{margin-top:auto;color:#ffda87;font:700 9px Orbitron}
 .shop-item:hover{border-color:#ffda87;box-shadow:0 0 18px #ffda8720}
 #shopNote{min-height:18px}
+.shop-test-admin{margin:16px 0 4px;padding:13px;background:linear-gradient(135deg,#21152d,#101b2c);border:1px solid #ff4eaa88;border-radius:8px;color:#f8eaff}
+.shop-test-admin.hidden{display:none!important}.shop-test-admin-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}.shop-test-admin-head strong{font:800 10px Orbitron;color:#ff83c4;letter-spacing:1px}.shop-test-admin-head span{font:700 8px Orbitron;color:#ffcf80}.shop-test-admin p{margin:7px 0 10px;color:#b8a9c8;font:600 12px Rajdhani}.shop-test-admin-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.shop-test-admin-buttons button{padding:9px 6px;background:#14253b;border:1px solid #4c6684;color:#eafaff;font:800 8px Orbitron;cursor:pointer}.shop-test-admin-buttons button:hover{border-color:#54f6ff}.shop-test-admin-buttons button.reset{border-color:#a34d64;color:#ffb2c3}.shop-test-admin-buttons button:disabled{opacity:.5;cursor:wait}#shopTestStatus{min-height:16px;margin-top:9px;color:#8ef5c1;font:700 10px Rajdhani;overflow-wrap:anywhere}
+@media(max-width:560px){.shop-test-admin-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #coinRainFX{position:fixed;inset:0;overflow:hidden;z-index:100;pointer-events:none}
 .coin-rain-piece{position:absolute;color:#ffda6b;font:900 20px Orbitron;text-shadow:0 0 7px #ffb72d,0 0 18px #ff8d2b;animation:coinRainFall linear forwards;will-change:transform,opacity}
 @keyframes coinRainFall{0%{transform:translate3d(0,-12vh,0) rotate(0deg) scale(.5);opacity:0}12%{opacity:1}100%{transform:translate3d(var(--coin-drift),115vh,0) rotate(var(--coin-spin)) scale(1.1);opacity:0}}
@@ -2191,7 +2194,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.73 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <div class="footer">NEONARENA by GamerDAC v1.9.74 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
     <div id="neonAccountBadge" class="neon-account-badge hidden"><span id="neonAccountEmail">SIGNED IN</span><button id="neonSignOutBtn" type="button">SIGN OUT</button></div>
   </main>
 
@@ -2283,6 +2286,19 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
           <button class="shop-item" data-item="magnet"><strong>LOOT MAGNET</strong><small>Collect items from farther away for 35 sec · 1 token</small><b>BUY</b></button>
           <button class="shop-item" data-item="pulse"><strong>HEAVY PULSE</strong><small>Deal double weapon damage for 25 sec · 2 tokens</small><b>BUY</b></button>
         </div>
+        <section id="shopTestAdminPanel" class="shop-test-admin hidden" aria-label="Administrator shop testing tools">
+          <div class="shop-test-admin-head"><strong>ADMIN SHOP TEST</strong><span>PRIVATE TEST MODE · NO REAL CHARGES</span></div>
+          <p>Give your account test currency so you can try shop purchases without Xsolla checkout.</p>
+          <div class="shop-test-admin-buttons">
+            <button type="button" data-shop-test-action="grant" data-coins="25000">+25K COINS</button>
+            <button type="button" data-shop-test-action="grant" data-coins="100000">+100K COINS</button>
+            <button type="button" data-shop-test-action="grant" data-coins="1000000">+1M COINS</button>
+            <button type="button" data-shop-test-action="grant" data-tokens="100">+100 TOKENS</button>
+            <button type="button" data-shop-test-action="grant" data-tokens="1000">+1K TOKENS</button>
+            <button type="button" class="reset" data-shop-test-action="reset">RESET TEST WALLET</button>
+          </div>
+          <div id="shopTestStatus" role="status" aria-live="polite">Admin test tools are ready.</div>
+        </section>
         <div id="shopNote" class="note" aria-live="polite">Pick up coins and rare tokens during a match to shop.</div>
       </div>
     </div>
