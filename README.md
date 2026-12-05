@@ -1,4 +1,19 @@
-# NEONARENA by GamerDAC v1.9.107
+# NEONARENA by GamerDAC v1.9.109
+
+[![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.109 Roblox-inspired World Mode visuals
+- Refreshed World Mode with brighter, more playful biome colors and colorful block-built village houses.
+- Added simple geometric roofs, doors, glowing blue windows, front steps, paths, and fence posts for a friendly social-sandbox atmosphere.
+- Village landmarks are generated consistently from the world seed, while the starting area stays clear.
+- World Mode remains PC-only; Potato Mode remains available on all devices.
+
+
+## v1.9.108 Potato Mode + PC-only World Mode
+- World Mode is hidden and blocked on phones and tablets. It remains available on desktop/PC-class devices.
+- Added Potato Mode for all devices: a lightweight, classic maze-style FPS with simple geometry, low-resolution rendering, and bot combat.
+- Added touch-device support through the existing mobile controls; desktop players use keyboard and mouse.
+
 
 ## v1.9.107 desktop textbox spacebar fix
 - Keyboard gameplay handlers now ignore key events originating in inputs, textareas, selects, and editable text regions.

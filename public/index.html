@@ -2121,6 +2121,10 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .rhythm-progress{height:7px;margin:14px 0;background:#080f22;border-radius:10px;overflow:hidden}.rhythm-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#63eaff,#b57aff,#ff78c9);transition:width .12s linear}.rhythm-footer{flex-wrap:wrap}.rhythm-footer span{color:#9eb4d8;font:700 10px Rajdhani}.rhythm-footer button{min-width:160px}.rhythm-controls-note{margin:12px 0 0;color:#8198bd;text-align:center;font:700 9px Orbitron;letter-spacing:.5px}
 @media(max-width:520px){.menu-shop-hero{min-height:78px;padding:12px;grid-template-columns:42px 1fr 22px;font-size:14px}.menu-shop-icon{width:40px;height:40px}.menu-shop-hero small{font-size:8px;letter-spacing:.6px}.rhythm-shell{padding:14px;border-radius:16px}.rhythm-stage{min-height:160px}.rhythm-lanes{gap:6px}.rhythm-lanes button{min-height:60px;padding:8px 4px}.rhythm-footer{justify-content:center}.rhythm-footer button{width:100%}}
 
+/* v1.9.108: World Mode is reserved for desktop-class devices. */
+@media (max-width: 800px), (pointer: coarse){
+  #worldModeBtn,.world-seed-label{display:none!important}
+}
 </style>
 
 
@@ -2135,7 +2139,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <label id="callsignField">USERNAME<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
       <div class="actions"><button id="friendsOpenBtn" type="button">💬 CHAT</button><button id="dailyStreakOpenBtn" type="button">🔥 DAILY</button><button id="battlePassBtn" type="button">⚔️ BPASS</button><button id="profileBtn" type="button">◉ PROFILE</button><button id="myHomeBtn" type="button">⌂ MY HOME</button></div>
       <div class="actions">
-        <button id="soloBtn" type="button" class="primary">PLAY VS BOTS</button><button id="worldModeBtn" type="button">🌍 WORLD</button>
+        <button id="soloBtn" type="button" class="primary">PLAY VS BOTS</button><button id="potatoModeBtn" type="button">🥔 POTATO MODE</button><button id="worldModeBtn" type="button">🌍 WORLD · PC ONLY</button>
       </div>
       <div class="actions default-lobby-row">
         <button id="lanBtn" class="default-lobby-cta" type="button"><span>▶ JOIN DEFAULT LOBBY</span><small>THE MAIN NEONARENA SERVER · JUMP IN WITH OTHER PLAYERS</small></button>

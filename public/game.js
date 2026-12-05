@@ -2753,9 +2753,34 @@ function worldBlockMaterial(kind){const colors={oak:0x95602e,birch:0xd7c69a,pine
 function generateWorldChunk(cx,cz){
  const key=worldChunkKey(cx,cz);if(worldChunks.has(key))return;
  const biome=worldBiomeAt(cx,cz),group=new THREE.Group();group.position.set(cx*16,0,cz*16);scene.add(group);
- const biomeGround={"PLAINS":0x568c45,"DENSE FOREST":0x376d3d,"DESERT":0xc6a66a,"SNOWFIELD":0xd9e8ed,"TAIGA":0x587b62,"RED CANYON":0x9c5941,"SWAMPLAND":0x526b4b};
+ const biomeGround={"PLAINS":0x69b94d,"DENSE FOREST":0x42a653,"DESERT":0xe5bd68,"SNOWFIELD":0xeaf5fa,"TAIGA":0x6eaa82,"RED CANYON":0xc96d50,"SWAMPLAND":0x6f9b61};
  const ground=new THREE.Mesh(new THREE.BoxGeometry(16,.5,16),new THREE.MeshStandardMaterial({color:biomeGround[biome],roughness:1}));ground.position.set(8,-.25,8);group.add(ground);
  const blocks=[],chunkObstacles=[];
+ // Bright, toy-like block village landmarks give World Mode a playful social-sandbox look.
+ // Keep the spawn chunk clear and distribute small houses deterministically across the map.
+ if((cx!==0||cz!==0)&&worldHash(cx*43+701,cz*47-211)%4===0){
+  const palette=[0xff6b6b,0x42b9ff,0xffc857,0xb78bfa,0x55d6a2],wallColor=palette[worldHash(cx+19,cz-31)%palette.length];
+  const wallMat=new THREE.MeshStandardMaterial({color:wallColor,roughness:.86}),trimMat=new THREE.MeshStandardMaterial({color:0xf5f2e9,roughness:.9}),roofMat=new THREE.MeshStandardMaterial({color:0x394b75,roughness:.9}),doorMat=new THREE.MeshStandardMaterial({color:0x87502e,roughness:1}),glassMat=new THREE.MeshStandardMaterial({color:0x83e6ff,roughness:.25,metalness:.05,emissive:0x16445a,emissiveIntensity:.35});
+  const addBlock=(x,y,z,w,h,d,mat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;};
+  // Small colorful house with an open doorway, bright windows and a stepped roof.
+  // Separate wall pieces leave a real doorway instead of sealing the house with one solid box.
+  addBlock(5.15,1.45,8,.3,2.9,5,wallMat);addBlock(10.85,1.45,8,.3,2.9,5,wallMat);
+  addBlock(8,1.45,10.35,5.7,2.9,.3,wallMat);
+  addBlock(6.2,1.45,5.5,2.4,2.9,.3,wallMat);addBlock(9.8,1.45,5.5,2.4,2.9,.3,wallMat);
+  addBlock(8,3.15,8,6.5,.45,5.5,roofMat);
+  addBlock(8,3.65,8,5.7,.35,4.8,roofMat);
+  addBlock(8,1.0,5.47,1.15,2,.08,doorMat);
+  for(const side of [-1,1]){addBlock(6.05+(side<0?0:3.9),1.9,5.43,1.05,.95,.12,glassMat);addBlock(6.05+(side<0?0:3.9),1.9,5.35,1.18,1.08,.08,trimMat);}
+  // Re-add the glass panes over their pale window frames.
+  for(const x of [6.05,9.95])addBlock(x,1.9,5.29,.88,.72,.06,glassMat);
+  // Front step and a short colored path.
+  addBlock(8,.18,4.65,2.1,.3,1.1,trimMat);
+  for(let i=0;i<4;i++)addBlock(8,.03,3.45-i*.9,2.2,.12,.78,new THREE.MeshStandardMaterial({color:i%2?0xf4d68b:0xe9c47a,roughness:1}));
+  // Wall collision boxes leave the front doorway open.
+  const gx=cx*16,gz=cz*16;for(const ob of [{x:8,z:5.5,hx:2.5,hz:.22},{x:5.15,z:8,hx:.22,hz:2.5},{x:10.85,z:8,hx:.22,hz:2.5},{x:6.55,z:10.5,hx:1.25,hz:.22},{x:9.45,z:10.5,hx:1.25,hz:.22}]){const collider={x:gx+ob.x,z:gz+ob.z,hx:ob.hx,hz:ob.hz,elevation:0,height:3.1,shape:"world-house"};obstacles.push(collider);chunkObstacles.push(collider);}
+  // Low fence posts make the village feel like a little buildable Roblox-style plot.
+  for(const [x,z] of [[4.2,4.2],[11.8,4.2],[4.2,11.8],[11.8,11.8]]){addBlock(x,.45,z,.35,.9,.35,trimMat);}
+ }
  for(let x=0;x<16;x++)for(let z=0;z<16;z++){
   const wx=cx*16+x+.5,wz=cz*16+z+.5,hash=worldHash(cx*16+x,cz*16+z),r=hash%1000;
   const treeChance=biome==="DESERT"?5:biome==="RED CANYON"?3:biome==="SNOWFIELD"?12:biome==="SWAMPLAND"?31:biome==="DENSE FOREST"?48:biome==="TAIGA"?34:24;
@@ -2900,6 +2925,31 @@ function buildWorldMode(){
  spawnFriendlyWorldBots(5);ensureWorldCraftingUI();worldSaveMaterials();
 }
 
+function buildPotatoMode(){
+  // A deliberately tiny, Doom-inspired maze: chunky walls, flat colors, no decorative lighting.
+  scene.background=new THREE.Color(0x171923);scene.fog=new THREE.Fog(0x171923,18,62);
+  const floorMat=new THREE.MeshLambertMaterial({color:0x343844});
+  const wallMat=new THREE.MeshLambertMaterial({color:0x626a78});
+  const trimMat=new THREE.MeshBasicMaterial({color:0x9ca3af});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(116,116),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=.006;scene.add(floor);
+  // Fixed maze layout. Each wall is also registered for player and projectile collision.
+  const map=[
+    "###################","#.....#...........#","#.##..#.###.###...#","#..#..#...#...#...#",
+    "##.#.####.#.#.#.###","#..#......#.#.....#","#.########.#.##...#","#........#.#......#",
+    "#.######.#.#####..#","#......#.#.....#..#","####.#.#.#####.#..#","#....#.......#....#",
+    "#.##########.###..#","#..............#..#","###################"
+  ];
+  const cell=5.8,offsetX=-(map[0].length*cell)/2,offsetZ=-(map.length*cell)/2;
+  for(let rz=0;rz<map.length;rz++)for(let cx=0;cx<map[rz].length;cx++)if(map[rz][cx]==="#"){
+    const x=offsetX+cx*cell+cell/2,z=offsetZ+rz*cell+cell/2;
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(cell,5.2,cell),wallMat);mesh.position.set(x,2.6,z);scene.add(mesh);
+    obstacles.push({x,z,hx:cell/2,hz:cell/2,height:5.2,elevation:0,mesh,kind:"potato-wall",shape:"box"});
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(cell*.94,.12,.12),trimMat);stripe.position.set(x,4.9,z-cell*.48);scene.add(stripe);
+  }
+  player.position.set(offsetX+cell*1.5,0,offsetZ+cell*1.5);yaw=0;pitch=0;
+  feed("POTATO MODE · CLASSIC MAZE FPS · FIND THE BOTS AND SURVIVE");
+}
+
 function buildArena(){
   const theme={...selectedArena.theme,...((({background,floor,grid,wall,accent})=>({background,floor,grid,wall,accent}))(UI_THEMES[activeTheme]))};
   scene=new THREE.Scene();scene.background=new THREE.Color(theme.background);scene.fog=new THREE.Fog(theme.background,48,128);
@@ -2907,7 +2957,7 @@ function buildArena(){
   const compactDevice=matchMedia("(max-width: 800px), (pointer: coarse)").matches;
   const safeDpr=Math.min(window.devicePixelRatio||1,compactDevice?1.25:1.6);
   renderer=new THREE.WebGLRenderer({antialias:!compactDevice,powerPreference:"default",alpha:false,stencil:false,depth:true});
-  renderer.setPixelRatio(safeDpr);renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));renderer.shadowMap.enabled=!compactDevice&&graphicsPreset==="high";renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.setPixelRatio(safeDpr*(mode==="potato"?.68:1));renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));renderer.shadowMap.enabled=mode!=="potato"&&!compactDevice&&graphicsPreset==="high";renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   if("outputColorSpace" in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
   document.body.appendChild(renderer.domElement);Object.assign(renderer.domElement.style,{position:"fixed",inset:"0",zIndex:"0"});
   scene.add(new THREE.HemisphereLight(0x8bdfff,0x18213b,2.1));
@@ -2965,6 +3015,7 @@ function buildArena(){
   const muzzle=new THREE.PointLight(theme.accent,0,4);muzzle.position.set(.28,-.22,-1.57);gun.add(muzzle);gun.userData.muzzle=muzzle;gun.userData.weaponMat=gunMat;gun.userData.barrel=barrel;camera.add(gun);scene.add(camera);player.userData.gun=gun;updateWeaponPresentation();
   clock=new THREE.Clock();cameraShake=0;gunKick=0;
   if(mode==="world"){buildWorldMode();}
+  if(mode==="potato"){buildPotatoMode();spawnBots(5);}
   if(mode==="bots"){
     if((selectedArena.botSpawners||[]).length){spawnBots(4);for(const spawner of selectedArena.botSpawners)spawnBots(spawner.count||2,spawner);}
     else spawnBots(6);
@@ -3009,7 +3060,7 @@ function spawnBots(n=1,origin=null){
     let x=0,z=0,placed=false;
     for(let tries=0;tries<90;tries++){
       if(origin){x=origin.x+(Math.random()-.5)*7;z=origin.z+(Math.random()-.5)*7;}
-      else if(mode==="world"){x=(player?.position.x||0)+(Math.random()-.5)*90;z=(player?.position.z||0)+(Math.random()-.5)*90;}else{x=(Math.random()-.5)*100;z=(Math.random()-.5)*100;}
+      else if(mode==="world"){x=(player?.position.x||0)+(Math.random()-.5)*90;z=(player?.position.z||0)+(Math.random()-.5)*90;}else if(mode==="potato"){x=(player?.position.x||0)+(Math.random()-.5)*30;z=(player?.position.z||0)+(Math.random()-.5)*30;}else{x=(Math.random()-.5)*100;z=(Math.random()-.5)*100;}
       if(botSpawnIsClear(x,z)){placed=true;break;}
     }
     if(!placed){
@@ -3442,12 +3493,12 @@ function update(dt){
     const old=s.mesh.position.clone();s.mesh.position.addScaledVector(s.dir,s.speed*dt);s.life-=dt;
     const wallHit=obstacles.some(o=>!["jump-pad","launch-pad","speed-pad","heal-station","portal","shield-dome","laser-wall","gravity-well"].includes(o.shape)&&obstacleContains(o,s.mesh.position.x,s.mesh.position.z)&&s.mesh.position.y<(Number(o.height)||5.5)+(Number(o.elevation)||0));
     if(wallHit){s.life=0;burst(s.mesh.position,0x54f6ff,5,2);}
-    if(!s.remote&&(mode==="bots"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot)))&&!s.hit){for(const b of bots){if(!b.alive||b.friendly)continue;const target=b.group.position.clone().add(new THREE.Vector3(0,1.05,0));if(distancePointSegment(target,old,s.mesh.position)<.58){const botDamage=s.damage*(performance.now()<damageBoostUntil?2:1);b.hp-=botDamage;s.hit=true;s.life=0;showHitConfirm(b.name||"BOT",Math.round(botDamage),"BOT HIT");burst(s.mesh.position,0xffb347,12,3);if(b.hp<=0){b.alive=false;b.respawnAt=performance.now()+BOT_RESPAWN*1000;clearBotSpawn(b);scene.remove(b.group);score++;recordCareer("kills");$("score").textContent=String(score).padStart(2,"0");updateMatchRank();addKillFeed($("callsign")?.value||"YOU",b.name||"BOT");awardXP(50,"BOT ELIMINATION");
+    if(!s.remote&&(mode==="bots"||mode==="potato"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot)))&&!s.hit){for(const b of bots){if(!b.alive||b.friendly)continue;const target=b.group.position.clone().add(new THREE.Vector3(0,1.05,0));if(distancePointSegment(target,old,s.mesh.position)<.58){const botDamage=s.damage*(performance.now()<damageBoostUntil?2:1);b.hp-=botDamage;s.hit=true;s.life=0;showHitConfirm(b.name||"BOT",Math.round(botDamage),"BOT HIT");burst(s.mesh.position,0xffb347,12,3);if(b.hp<=0){b.alive=false;b.respawnAt=performance.now()+BOT_RESPAWN*1000;clearBotSpawn(b);scene.remove(b.group);score++;recordCareer("kills");$("score").textContent=String(score).padStart(2,"0");updateMatchRank();addKillFeed($("callsign")?.value||"YOU",b.name||"BOT");awardXP(50,"BOT ELIMINATION");
           if(activeMinigame==="bot-blitz"&&!minigameFinished){minigameProgress++;updateMinigameHUD();}
           sfx("boom");triggerCameraShake(.24);burst(target,0xff4eaa,18,4);spawnPickup(score%5===0?"token":"coin",b.group.position.x+(Math.random()-.5)*1.2,b.group.position.z+(Math.random()-.5)*1.2);sfx("drop");feed(score%5===0?"BOT DISABLED · TOKEN DROP":"BOT DISABLED · COIN DROP");}break;}}}
   }
   shots=shots.filter(s=>{if(s.life<=0){scene.remove(s.mesh);return false;}return true;});
-  if(mode==="bots"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot))){
+  if(mode==="bots"||mode==="potato"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot))){
     botSpawnTimer+=dt;
     for(const b of bots){
       if(mode==="lan"&&!b.lobbyBot)continue;
@@ -3521,7 +3572,7 @@ function update(dt){
         }
         if(bestHeading)to.copy(bestHeading);
         else if((b.vy||0)<=.1&&performance.now()>=(b.jumpCooldown||0)){
-          b.vy=BOT_JUMP_VELOCITY*.94*(mode==="bots"?BOT_AI_TUNING.jump:1);b.jumpCooldown=performance.now()+760*(mode==="bots"?BOT_AI_TUNING.reaction:1);
+          b.vy=BOT_JUMP_VELOCITY*.94*((mode==="bots"||mode==="potato")?BOT_AI_TUNING.jump:1);b.jumpCooldown=performance.now()+760*((mode==="bots"||mode==="potato")?BOT_AI_TUNING.reaction:1);
         }
       }
       if(separation.lengthSq()>0)to.addScaledVector(separation,1.85);
@@ -3536,7 +3587,7 @@ function update(dt){
         const needsPlatformJump=targetPlatform&&rise>.28&&d<Math.min(10.4,BOT_SPEED*platformFlight+.45);
         const jumpObstacle=obstacles.find(o=>o.kind!=="boundary"&&! ["jump-pad","launch-pad","speed-pad","heal-station","portal","shield-dome","laser-wall","gravity-well"].includes(o.shape)&&
           (Number(o.elevation)||0)<.25&&(Number(o.height)||5.5)<=3.35&&obstacleContains(o,bx+to.x*1.25,bz+to.z*1.25,BOT_RADIUS+.28));
-        if((needsPlatformJump||jumpObstacle)&&(b.group.position.y||0)<.12&&nowMs>=(b.jumpCooldown||0)){b.vy=BOT_JUMP_VELOCITY*(mode==="bots"?BOT_AI_TUNING.jump:1);b.jumpCooldown=nowMs+1050*(mode==="bots"?BOT_AI_TUNING.reaction:1);}
+        if((needsPlatformJump||jumpObstacle)&&(b.group.position.y||0)<.12&&nowMs>=(b.jumpCooldown||0)){b.vy=BOT_JUMP_VELOCITY*((mode==="bots"||mode==="potato")?BOT_AI_TUNING.jump:1);b.jumpCooldown=nowMs+1050*((mode==="bots"||mode==="potato")?BOT_AI_TUNING.reaction:1);}
         // Bots actively wall-jump when a wall blocks their route to a higher target.
         // A stronger kick plus a short forward burst lets them climb tall modular walls
         // through repeated contacts instead of waiting until they are already falling.
@@ -3586,7 +3637,7 @@ function update(dt){
 
   // Hard player/bot capsule separation: bots can never occupy the player body volume.
   for(const bot of bots){if(!bot.alive)continue;const dx=bot.group.position.x-player.position.x,dz=bot.group.position.z-player.position.z,dist=Math.hypot(dx,dz),minDist=PLAYER_RADIUS+(bot.radius||BOT_RADIUS)+.12;if(dist<minDist&&Math.abs((bot.group.position.y||0)-player.position.y)<1.9){const nx=dist>.001?dx/dist:Math.cos(bot.phase||0),nz=dist>.001?dz/dist:Math.sin(bot.phase||0),push=minDist-dist+.025;const bx=bot.group.position.x+nx*push,bz=bot.group.position.z+nz*push;if(!collides(bx,bz,BOT_RADIUS,bot.group.position.y||0,1.95)){bot.group.position.x=bx;bot.group.position.z=bz;}else if(!bot.friendly){const px=player.position.x-nx*push,pz=player.position.z-nz*push;if(!collides(px,pz,PLAYER_RADIUS,player.position.y,1.85)){player.position.x=px;player.position.z=pz;}}}}
-  if(mode==="bots"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot))){
+  if(mode==="bots"||mode==="potato"||mode==="world"||(mode==="lan"&&bots.some(bot=>bot.lobbyBot))){
     const alive=bots.filter(bot=>bot.alive&&(mode!=="lan"||bot.lobbyBot));
     // Several small horizontal passes prevent the crowd solver from leaving a stack of bots
     // when three or more agents arrive at the same narrow doorway or spawn point.
@@ -3705,7 +3756,7 @@ async function start(which,minigameId=null){
   mode=which;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=getMaxShield();stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
   $("menu").classList.add("hidden");$("gameUI").classList.remove("hidden");$("gameUI").style.zIndex="1";$("mobileControls").classList.toggle("hidden",!mobileModeEnabled);
   $("minigameEndOverlay").classList.add("hidden");$("minigameHUD").classList.toggle("hidden",!activeMinigame);$("worldMaterials")?.classList.toggle("hidden",which!=="world");
-  const modeName=which==="bots"?"BOT SKIRMISH":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";
+  const modeName=which==="bots"?"BOT SKIRMISH":which==="potato"?"POTATO MODE":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";
   $("modeLabel").textContent=`${activeMinigame?MINIGAME_CONFIG[activeMinigame].title:modeName} · ${selectedArena.name}`;$("modeLabel").style.display="none";
   $("pauseRoomInfo")?.classList.toggle("hidden",which!=="lan"&&which!=="world");
   if($("pauseRoomCode"))$("pauseRoomCode").textContent=(which==="lan"||which==="world")?(multiplayerConfig.roomCode||"LOBBY"):"";
@@ -3736,7 +3787,7 @@ function stop(){endNeonPlaySession();gripHeld=false;$("touchGrip")?.classList.re
   scene=null;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;closeShop();$("mobileControls").classList.add("hidden");keys={};
   $("gameUI").classList.add("hidden");$("menu").classList.remove("hidden");
 }
-$("soloBtn").onclick=()=>{start("bots");};$("worldModeBtn")?.addEventListener("click",()=>{multiplayerConfig={serverUrl:$("serverAddress")?.value.trim()||"",roomCode:$("roomCode")?.value.trim()||"WORLD"};start("world");});$("pauseShopBtn")?.addEventListener("click",()=>{if(paused){$("pauseOverlay").classList.add("hidden");paused=false;pauseSource=null;}openShop();});$("lanBtn").onclick=()=>{const serverUrl=$("serverAddress")?.value.trim()||"";if(location.protocol==="file:"&&!serverUrl){$("roomStatus").textContent="Standalone HTML needs a public game server address for online play.";return;}multiplayerConfig={serverUrl,roomCode:$("roomCode")?.value.trim()||"LOBBY"};start("lan");};$("leaveBtn").onclick=stop;
+$("soloBtn").onclick=()=>{start("bots");};$("potatoModeBtn")?.addEventListener("click",()=>start("potato"));$("worldModeBtn")?.addEventListener("click",()=>{if(matchMedia("(max-width: 800px), (pointer: coarse)").matches){$("connectionNote").textContent="World Mode is available on PC only. Try Potato Mode on this device!";return;}multiplayerConfig={serverUrl:$("serverAddress")?.value.trim()||"",roomCode:$("roomCode")?.value.trim()||"WORLD"};start("world");});$("pauseShopBtn")?.addEventListener("click",()=>{if(paused){$("pauseOverlay").classList.add("hidden");paused=false;pauseSource=null;}openShop();});$("lanBtn").onclick=()=>{const serverUrl=$("serverAddress")?.value.trim()||"";if(location.protocol==="file:"&&!serverUrl){$("roomStatus").textContent="Standalone HTML needs a public game server address for online play.";return;}multiplayerConfig={serverUrl,roomCode:$("roomCode")?.value.trim()||"LOBBY"};start("lan");};$("leaveBtn").onclick=stop;
 initDeviceFormFactor();
 initRhythmRush();
 initGameOverlays();
