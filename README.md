@@ -150,18 +150,18 @@ Do not reintroduce any client-side `givecoins` command or other public coin-gran
 - Moved the signed-in account label and SIGN OUT button into the normal page flow at the bottom of the main menu.
 
 
-## v1.9.92
+## v1.9.93
 - Improved the Battle Pass menu button sizing and visual hierarchy.
 - Redesigned crosshair shop cards with clearer previews, spacing, labels, and purchase/equip buttons.
 
 
-## v1.9.92 Friends system
+## v1.9.93 Friends system
 - Replaced the Community Forum menu with a Steam-style Friends panel (Shift+Tab).
 - Added player search, friend requests, online presence for connected accounts, and private one-to-one messages.
 - Run the updated `supabase/schema.sql` in Supabase SQL Editor to create the friends and messages tables.
 - Friends features require signed-in accounts and the existing Render Supabase environment variables.
 
 
-## v1.9.92 UI reliability patch
+## v1.9.93 UI reliability patch
 - Fixed keyboard shortcut overlap so Shift+Tab opens Friends without also toggling the player roster. Plain Tab continues to toggle the roster.
 - Added explicit button types to menu, shop, and Friends controls to prevent accidental form submission behavior.

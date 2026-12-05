@@ -5,6 +5,19 @@ import { initNeonAuth, requireNeonAuth, getNeonAuthToken, saveNeonPlayerData, st
 const IS_STANDALONE = location.protocol === "file:" || window.NEON_STANDALONE === true || new URLSearchParams(location.search).has("standalone");
 const $ = (id) => document.getElementById(id);
 await initNeonAuth();
+// Register the Friends controls before the larger overlay initializer runs.
+// This keeps the social menu usable even if an unrelated overlay has an initialization problem.
+window.addEventListener("keydown", event => {
+  if (event.code !== "Tab" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  const panel = document.getElementById("friendsOverlay");
+  if (panel && !panel.classList.contains("hidden")) closeFriends();
+  else openFriends();
+}, true);
+const earlyFriendsButton = document.getElementById("friendsMenuBtn");
+if (earlyFriendsButton) earlyFriendsButton.addEventListener("click", event => { event.preventDefault(); openFriends(); });
 const SHOP_TEST_ADMIN = () => isNeonShopTestAdmin();
 const TUTORIAL_KEY="neonArenaTutorialSeen";
 function showFirstPlayTutorial(){
@@ -3703,7 +3716,6 @@ window.addEventListener("keydown",e=>{
 },true);
 document.addEventListener("keydown",e=>{
   const friendsPanel=$("friendsOverlay"),friendsOpen=!!friendsPanel&&!friendsPanel.classList.contains("hidden");
-  if(e.code==="Tab"&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target?.matches("input,textarea,select")){e.preventDefault();e.stopImmediatePropagation();friendsOpen?closeFriends():openFriends();return;}
   if(friendsOpen)return;
   const chatPanel=$("chatPanel"),chatOpen=!!chatPanel?.classList.contains("chat-open");
   // While chat is open, no gameplay key (WASD, jump, inventory, emotes, etc.) may fire.
@@ -3820,7 +3832,7 @@ async function searchFriends(){const q=$("friendsSearchInput").value.trim(),root
 async function openFriendChat(friend){activeFriendId=friend.id;$("friendsChatHeading").textContent=`PRIVATE CHAT · ${friend.username}`;await loadFriendMessages();}
 async function loadFriendMessages(){if(!activeFriendId)return;try{const data=await friendsApi(`/api/friends/${activeFriendId}/messages`),root=$("friendsMessages");root.replaceChildren();for(const m of data.messages){const row=friendEl("div",`friend-message ${m.sender_id===activeFriendId?"":"mine"}`,m.body);row.append(friendEl("small","",new Date(m.created_at).toLocaleString()));root.append(row);}root.scrollTop=root.scrollHeight;}catch(e){friendsStatus(e.message);}}
 async function sendFriendMessage(event){event.preventDefault();const input=$("friendsMessageInput"),body=input.value.trim();if(!activeFriendId||!body)return;try{await friendsApi(`/api/friends/${activeFriendId}/messages`,"POST",{body});input.value="";await loadFriendMessages();}catch(e){friendsStatus(e.message);}}
-function initFriends(){if(!$("friendsOverlay"))return;$("friendsMenuBtn")?.addEventListener("click",openFriends);$("friendsCloseBtn")?.addEventListener("click",closeFriends);$("friendsSearchBtn")?.addEventListener("click",searchFriends);$("friendsSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends();});$("friendsMessageForm")?.addEventListener("submit",sendFriendMessage);$("friendsOverlay")?.addEventListener("click",e=>{if(e.target===$("friendsOverlay"))closeFriends();});}
+function initFriends(){if(!$("friendsOverlay"))return;$("friendsCloseBtn")?.addEventListener("click",closeFriends);$("friendsSearchBtn")?.addEventListener("click",searchFriends);$("friendsSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends();});$("friendsMessageForm")?.addEventListener("submit",sendFriendMessage);$("friendsOverlay")?.addEventListener("click",e=>{if(e.target===$("friendsOverlay"))closeFriends();});}
 initFriends();
 
 window.addEventListener("neon-playtime-warning",event=>{const used=Number(event.detail?.minutesUsed)||27000;const remaining=Math.max(0,Math.floor((30000-used)/60));feed(`PLAYTIME NOTICE · ${remaining} HOURS REMAINING THIS MONTH`);});

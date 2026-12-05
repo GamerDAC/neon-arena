@@ -1079,3 +1079,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
   .crosshair-preview{height:88px;min-height:88px}
   .crosshair-shop-info strong,.crosshair-shop-info small{min-height:0}
 }
+
+/* Friends entry point: keep it above decorative menu layers and fully clickable. */
+#friendsMenuBtn{position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#friendsMenuBtn small{display:block;pointer-events:none}
