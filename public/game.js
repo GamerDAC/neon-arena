@@ -1840,8 +1840,14 @@ function renderWeaponShop(){
 }
 function updateShopUI(){updateWalletUI();renderWeaponShop();}
 function openShop(){
-  if(!running)return;if(!paused)pauseGame("shop");document.exitPointerLock?.();$("shopOverlay").classList.remove("hidden");updateShopUI();
-  $("shopNote").textContent="Weapons and consumable stock persist in this browser. Buy field items, then use them from inventory.";
+  if(running&&!paused)pauseGame("shop");
+  document.exitPointerLock?.();
+  // The shop is also available from the main menu, before a match starts.
+  const overlay=$("shopOverlay");
+  if(overlay&&overlay.parentElement!==document.body)document.body.append(overlay);
+  overlay?.classList.remove("hidden");
+  updateShopUI();
+  $("shopNote").textContent=running?"Weapons and consumable stock persist in this browser. Buy field items, then use them from inventory.":"SHOP TEST PREVIEW · Purchases use your test wallet. No real payments are processed.";
 }
 function closeShop(){
   const wasOpen=!$("shopOverlay").classList.contains("hidden");$("shopOverlay").classList.add("hidden");
@@ -2049,12 +2055,14 @@ function initShopAdminTestTools(){
   });
 }
 function initGameOverlays(){
+  const shopOverlay=$("shopOverlay");
+  if(shopOverlay&&shopOverlay.parentElement!==document.body)document.body.append(shopOverlay);
   initShopAdminTestTools();
   $("battlePassBtn")?.addEventListener("click",openBattlePass);$("battlePassCloseBtn")?.addEventListener("click",closeBattlePass);
   $("profileBtn")?.addEventListener("click",openProfile);$("profileCloseBtn")?.addEventListener("click",closeProfile);
   $("myHomeBtn")?.addEventListener("click",openMyHome);$("myHomeCloseBtn")?.addEventListener("click",closeMyHome);
   $("profileContent")?.addEventListener("click",event=>{const button=event.target.closest("[data-profile-skin]");if(!button||button.disabled)return;selectedSkinId=button.dataset.profileSkin;try{localStorage.setItem("neonArenaSkin",selectedSkinId);}catch{};renderProfile();});
-  $("shopBtn").addEventListener("click",openShop);$("closeShopBtn").addEventListener("click",closeShop);
+  $("shopBtn")?.addEventListener("click",openShop);$("menuShopBtn")?.addEventListener("click",openShop);$("closeShopBtn")?.addEventListener("click",closeShop);
   $("inventoryBtn")?.addEventListener("click",openInventory);$("mobileInventoryBtn")?.addEventListener("click",openInventory);$("closeInventoryBtn")?.addEventListener("click",closeInventory);
   $("inventoryWeapons")?.addEventListener("click",event=>{const button=event.target.closest("[data-inventory-weapon]");if(button){equipWeapon(button.dataset.inventoryWeapon);renderInventory();}});
   $("inventoryItems")?.addEventListener("click",event=>{const button=event.target.closest("[data-use-item]");if(button){const key=button.dataset.useItem;if(mobileModeEnabled||matchMedia("(pointer: coarse)").matches){pendingQuickAssign=key;$("inventoryStatus").textContent=`${SHOP_CATALOG[key].name} SELECTED · TAP A QUICK SLOT TO ASSIGN`;$("inventoryItems").querySelectorAll("[data-use-item]").forEach(cell=>cell.classList.toggle("selected-for-quick",cell===button));}else{closeInventory();useInventoryItem(key);}}});

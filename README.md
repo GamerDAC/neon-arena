@@ -1,6 +1,10 @@
-# NEONARENA by GamerDAC v1.9.74
+# NEONARENA by GamerDAC v1.9.75
 
 NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a community forum.
+
+## v1.9.75 main-menu shop access
+
+Adds a prominent **OPEN SHOP** button to the main menu. The existing Armory overlay can now be opened before starting a match, and the admin test-wallet controls appear inside it only when `NEONARENA_SHOP_TEST_MODE=true` and the signed-in account matches `NEONARENA_ADMIN_EMAILS` or `NEONARENA_ADMIN_USER_IDS`. This remains a test interface for the existing Armory, not the planned Xsolla store.
 
 ## v1.9.74 private admin shop-test update
 

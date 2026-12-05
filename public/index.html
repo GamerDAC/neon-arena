@@ -2054,6 +2054,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <section class="panel">
       <h1>ENTER THE GRID</h1>
       <p class="muted">A fast, colorful first-person arena. Play solo, build arenas, or join friends online with a private room code.</p>
+      <button id="menuShopBtn" type="button" style="display:block;width:100%;margin:0 0 18px;padding:18px 16px;border:1px solid #e5b85d;background:linear-gradient(110deg,#33234a,#172d48 65%,#123c4b);color:#ffe8ae;font:900 15px Orbitron;letter-spacing:2px;box-shadow:0 0 24px #e5b85d28;cursor:pointer">◈ OPEN SHOP <small style="display:block;margin-top:6px;color:#a9d8e9;font:700 10px Rajdhani;letter-spacing:1px">ARMORY · WEAPONS · FIELD UPGRADES · ADMIN TEST</small></button>
       <label>CALLSIGN<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
       <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button><button id="communityForumBtn" type="button">💬 COMMUNITY FORUM</button></div>
       <div class="actions">
@@ -2271,7 +2272,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       </div>
     </div>
     <div id="minigameEndOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="minigameEndTitle"><div class="pause-panel minigame-end-panel"><span id="minigameEndKicker" class="pause-kicker">CHALLENGE COMPLETE</span><h2 id="minigameEndTitle">ARENA CLEARED</h2><p id="minigameEndDetail">Rewards added to your profile.</p><div class="pause-actions"><button id="minigameReplayBtn" class="primary" type="button">↻ PLAY AGAIN</button><button id="minigameLeaveBtn" type="button">LEAVE ARENA</button></div></div></div>
-    <div id="shopOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div id="shopOverlay" class="hidden" style="position:fixed;inset:0;z-index:9999" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
       <div class="shop-panel">
         <div class="shop-head"><div><h2 id="shopTitle">NEON ARMORY</h2><p>Unlock permanent weapons, equip your favorite, and buy match boosts.</p></div><button id="closeShopBtn" type="button" aria-label="Close armory">✕</button></div>
         <div class="shop-wallet"><span>COINS <strong id="shopCoins">0</strong></span><span>TOKENS <strong id="shopTokens">0</strong></span><span>LEVEL <strong id="shopLevel">1</strong></span></div>
