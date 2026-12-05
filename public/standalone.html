@@ -2040,6 +2040,9 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 #lanBtn.default-lobby-cta:disabled{opacity:.55;filter:saturate(.6)}
 @media(max-width:520px){#lanBtn.default-lobby-cta{min-height:82px}#lanBtn.default-lobby-cta span{font-size:15px}}
 </style>
+<style>
+.item-path-section{margin:18px 0;padding:16px;border:1px solid #36517c;border-radius:16px;background:linear-gradient(135deg,#101d38,#11132c)}.item-path-intro{color:#b9c9e6;font-size:13px;line-height:1.55;margin:8px 0 14px}.item-path-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.item-path-card{min-height:142px;padding:13px;border:1px solid #3d5480;border-radius:12px;background:#0b1428;display:flex;flex-direction:column;gap:7px}.item-path-card.current{border-color:#49e6ff;box-shadow:0 0 0 1px #49e6ff55}.item-path-card.done{border-color:#36d98a;background:#10271f}.item-path-card .path-step{font-size:10px;letter-spacing:1.5px;color:#93a9ce;font-weight:900}.item-path-card strong{font-size:14px;color:#fff}.item-path-card small{color:#aebfdd;line-height:1.4;flex:1}.item-path-card button{width:100%;padding:9px;border:0;border-radius:8px;background:#00d957;color:#06170e;font-weight:1000;cursor:pointer}.item-path-card button:disabled{background:#293952;color:#a5b5d0;cursor:not-allowed}.item-path-card .paid-label{color:#ffd36b;font-weight:900;font-size:12px}
+</style>
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2270,6 +2273,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <div class="shop-panel">
         <div class="shop-head"><div><h2 id="shopTitle">NEON ARMORY</h2><p>Unlock permanent weapons, equip your favorite, and buy match boosts.</p></div><button id="closeShopBtn" type="button" aria-label="Close armory">✕</button></div>
         <div class="shop-wallet"><span>COINS <strong id="shopCoins">0</strong></span><span>TOKENS <strong id="shopTokens">0</strong></span><span>LEVEL <strong id="shopLevel">1</strong></span></div>
+        <section class="item-path-section" aria-labelledby="itemPathTitle"><div class="shop-section-heading"><div><span class="shop-kicker">REPEATABLE REWARD TRACK</span><h3 id="itemPathTitle">ITEM PATH</h3></div><span class="shop-coming-label">FREE REWARDS · LOOPING</span></div><p class="item-path-intro">Claim the first reward free, unlock the $1.99 step, then collect the free rewards that follow. The path restarts when you finish it.</p><div id="shopItemPath" class="item-path-grid" aria-live="polite"></div><p id="itemPathStatus" class="shop-pack-status" role="status" aria-live="polite">Your progress is saved to your player profile.</p></section>
         <div class="shop-section-title">WEAPON LOCKER <small>Permanent unlocks · tap to equip</small></div>
         <div id="shopWeapons" class="shop-items weapon-items"></div>
         <div class="shop-section-title field-upgrades-title">FIELD UPGRADES <small>Temporary match boosts</small></div>
@@ -4157,7 +4161,20 @@ function renderWeaponShop(){
     card.append(title,detail,action);card.disabled=equipped;host.append(card);
   });
 }
-function updateShopUI(){updateWalletUI();renderWeaponShop();}
+const ITEM_PATH_STEPS=[
+ {name:"STARTER CACHE",detail:"A free welcome drop",price:"FREE",reward:"100 COINS",kind:"free",coins:100},
+ {name:"NEON BOOST",detail:"Premium path unlock",price:"$1.99",reward:"500 COINS + 25 TOKENS",kind:"paid",coins:500,tokens:25},
+ {name:"CREDIT DROP",detail:"A little more arena currency",price:"FREE",reward:"150 COINS",kind:"free",coins:150},
+ {name:"TOKEN SPARK",detail:"Premium currency reward",price:"FREE",reward:"1 TOKEN",kind:"free",tokens:1},
+ {name:"COIN CRATE",detail:"Keep your loadout growing",price:"FREE",reward:"250 COINS",kind:"free",coins:250},
+ {name:"FINAL CACHE",detail:"The last gift before the path loops",price:"FREE",reward:"300 COINS + 1 TOKEN",kind:"free",coins:300,tokens:1}
+];
+function itemPathTestAdmin(){return typeof SHOP_TEST_ADMIN==="function"&&SHOP_TEST_ADMIN();}
+function itemPathState(){const raw=careerProfile.itemPath&&typeof careerProfile.itemPath==="object"?careerProfile.itemPath:{};return {step:Math.max(0,Math.min(5,Math.floor(Number(raw.step)||0))),cycle:Math.max(1,Math.floor(Number(raw.cycle)||1))};}
+function renderItemPath(){const host=$("shopItemPath");if(!host)return;host.replaceChildren();const state=itemPathState(),item=ITEM_PATH_STEPS[state.step];ITEM_PATH_STEPS.forEach((entry,index)=>{const card=document.createElement("article");card.className=`item-path-card${index===state.step?" current":""}${index<state.step?" done":""}`;const step=document.createElement("span");step.className="path-step";step.textContent=`CYCLE ${state.cycle} · STEP ${index+1}`;const name=document.createElement("strong");name.textContent=entry.name;const detail=document.createElement("small");detail.textContent=`${entry.detail} · ${entry.reward}`;const action=document.createElement("button");action.type="button";action.dataset.itemPathStep=String(index);if(index<state.step){action.textContent="CLAIMED ✓";action.disabled=true;}else if(index>state.step){action.textContent="LOCKED";action.disabled=true;}else if(entry.kind==="paid"){action.textContent=itemPathTestAdmin()?"TEST UNLOCK · $1.99":"$1.99 · CHECKOUT COMING SOON";action.disabled=!itemPathTestAdmin();}else action.textContent="CLAIM FREE";card.append(step,name,detail,action);host.append(card);});const status=$("itemPathStatus");if(status)status.textContent=`CYCLE ${state.cycle} · STEP ${state.step+1} OF ${ITEM_PATH_STEPS.length}${item.kind==="paid"&&!itemPathTestAdmin()?" · REAL-MONEY CHECKOUT IS NOT CONNECTED, SO THIS STEP CANNOT BE PURCHASED YET.":" · Progress saves with your player profile."}`;}
+function claimItemPathStep(index){const state=itemPathState(),entry=ITEM_PATH_STEPS[state.step];if(index!==state.step||!entry)return;if(entry.kind==="paid"&&!itemPathTestAdmin()){const status=$("itemPathStatus");if(status)status.textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED. No charge was made and this reward was not unlocked.";return;}if(entry.coins)coins+=entry.coins;if(entry.tokens)tokens+=entry.tokens;state.step++;if(state.step>=ITEM_PATH_STEPS.length){state.step=0;state.cycle++;}careerProfile.itemPath=state;saveWallet();saveProfile();updateWalletUI();renderItemPath();if(typeof showRewardToast==="function")showRewardToast("ITEM PATH REWARD",`${entry.reward} CLAIMED`,"xp");}
+
+function updateShopUI(){updateWalletUI();renderItemPath();renderWeaponShop();}
 function openShop(){
   if(running&&!paused)pauseGame("shop");document.exitPointerLock?.();$("shopOverlay").classList.remove("hidden");updateShopUI();
   $("shopNote").textContent=running?"Weapons and consumable stock persist in this browser. Buy field items, then use them from inventory.":"SHOP PREVIEW · Check out available gear and offers.";
@@ -4367,6 +4384,7 @@ function initGameOverlays(){
   $("copyRoomInvitePauseBtn")?.addEventListener("click",copyRoomInvite);
   $("shopItems").addEventListener("click",event=>{const button=event.target.closest("[data-item]");if(button)buyShopItem(button.dataset.item);});
   $("shopWeapons").addEventListener("click",event=>{const button=event.target.closest("[data-weapon]");if(button&&!button.disabled)buyWeapon(button.dataset.weapon);});
+  $("shopItemPath")?.addEventListener("click",event=>{const button=event.target.closest("[data-item-path-step]");if(button&&!button.disabled)claimItemPathStep(Number(button.dataset.itemPathStep));});
   $("fullscreenBtn").addEventListener("click",async()=>{if(document.fullscreenElement)await document.exitFullscreen?.();else await enterRequiredFullscreen();updateFullscreenButtons();});
   $("gameFullscreenBtn").addEventListener("click",async()=>{if(document.fullscreenElement)await document.exitFullscreen?.();else await enterRequiredFullscreen();updateFullscreenButtons();});
   $("mobileModeBtn").addEventListener("click",()=>setMobileMode(!mobileModeEnabled));

@@ -2128,6 +2128,9 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 </style>
 
 
+<style>
+.item-path-section{margin:18px 0;padding:16px;border:1px solid #36517c;border-radius:16px;background:linear-gradient(135deg,#101d38,#11132c)}.item-path-intro{color:#b9c9e6;font-size:13px;line-height:1.55;margin:8px 0 14px}.item-path-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.item-path-card{min-height:142px;padding:13px;border:1px solid #3d5480;border-radius:12px;background:#0b1428;display:flex;flex-direction:column;gap:7px}.item-path-card.current{border-color:#49e6ff;box-shadow:0 0 0 1px #49e6ff55}.item-path-card.done{border-color:#36d98a;background:#10271f}.item-path-card .path-step{font-size:10px;letter-spacing:1.5px;color:#93a9ce;font-weight:900}.item-path-card strong{font-size:14px;color:#fff}.item-path-card small{color:#aebfdd;line-height:1.4;flex:1}.item-path-card button{width:100%;padding:9px;border:0;border-radius:8px;background:#00d957;color:#06170e;font-weight:1000;cursor:pointer}.item-path-card button:disabled{background:#293952;color:#a5b5d0;cursor:not-allowed}.item-path-card .paid-label{color:#ffd36b;font-weight:900;font-size:12px}
+</style>
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2408,6 +2411,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         </section>
 
 
+        <section class="item-path-section" aria-labelledby="itemPathTitle"><div class="shop-section-heading"><div><span class="shop-kicker">REPEATABLE REWARD TRACK</span><h3 id="itemPathTitle">ITEM PATH</h3></div><span class="shop-coming-label">FREE REWARDS · LOOPING</span></div><p class="item-path-intro">Claim the first reward free, unlock the $1.99 step, then collect the free rewards that follow. The path restarts when you finish it.</p><div id="shopItemPath" class="item-path-grid" aria-live="polite"></div><p id="itemPathStatus" class="shop-pack-status" role="status" aria-live="polite">Your progress is saved to your player profile.</p></section>
         <div class="shop-section-title">WEAPON LOCKER <small>Permanent unlocks · tap to equip</small></div>
         <div id="shopWeapons" class="shop-items weapon-items"></div>
         <div class="shop-section-title field-upgrades-title">FIELD UPGRADES <small>Temporary match boosts</small></div>

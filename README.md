@@ -1,6 +1,11 @@
-# NEONARENA by GamerDAC v1.9.112
+# NEONARENA by GamerDAC v1.9.113
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.113 Item Path
+- Added a repeatable reward track to the shop: first reward free, second step priced at $1.99, followed by four free rewards.
+- Completing the six-step track starts a new cycle. Cycle and step progress are saved in the player profile.
+- Important: real-money checkout is not connected. The $1.99 step is visibly marked as unavailable to regular players until checkout is integrated. Admin test accounts can simulate that unlock without a real charge.
 
 ## v1.9.112 pre-match shop spotlight
 - Added a shop promotion before **JOIN DEFAULT LOBBY** and **PLAY VS BOTS**.

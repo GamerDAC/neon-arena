@@ -652,7 +652,7 @@ function renderCrosshairShop(){
 function handleCrosshairShopAction(id){
  const item=CROSSHAIR_CATALOG.find(entry=>entry.id===id);if(!item)return;ensureCrosshairProfile();
  const owned=careerProfile.ownedCrosshairs.includes(id),pass=hasShopSeasonPass();
- if(!owned){if(!pass&&!SHOP_TEST_ADMIN()){$("crosshairShopStatus").textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED YET. NO CHARGE WAS MADE.";return;}
+ if(!owned){if(!pass&&!itemPathTestAdmin()){$("crosshairShopStatus").textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED YET. NO CHARGE WAS MADE.";return;}
   careerProfile.ownedCrosshairs.push(id);saveProfile();
   $("crosshairShopStatus").textContent=pass?`${item.name} unlocked free with your Season Pass.`:`TEST PURCHASE COMPLETE · ${item.name} unlocked. No real payment was processed.`;
  }else{$("crosshairShopStatus").textContent=`${item.name} equipped.`;}
@@ -696,7 +696,7 @@ function handleWeaponSkinShopAction(id){
  const item=SHOP_WEAPON_SKINS.find(entry=>entry.id===id);if(!item)return;ensureWeaponSkinProfile();
  const owned=careerProfile.ownedWeaponSkins.includes(id),pass=hasShopSeasonPass();
  if(!owned){
-  if(!pass&&!SHOP_TEST_ADMIN()){$("weaponSkinShopStatus").textContent="SHOP TEST PREVIEW · No real payment was processed.";return;}
+  if(!pass&&!itemPathTestAdmin()){$("weaponSkinShopStatus").textContent="SHOP TEST PREVIEW · No real payment was processed.";return;}
   if(!pass){if(coins<item.cost){$("weaponSkinShopStatus").textContent="Not enough coins. Collect more in the arena.";return;}coins-=item.cost;}
   careerProfile.ownedWeaponSkins.push(id);
   $("weaponSkinShopStatus").textContent=pass?`${item.name} unlocked free with your Season Pass.`:`TEST PURCHASE COMPLETE · ${item.name} unlocked for ${item.cost} coins.`;
@@ -2003,8 +2003,20 @@ function renderWeaponShop(){
     card.append(title,detail,action);card.disabled=equipped;host.append(card);
   });
 }
+const ITEM_PATH_STEPS=[
+ {name:"STARTER CACHE",detail:"A free welcome drop",price:"FREE",reward:"100 COINS",kind:"free",coins:100},
+ {name:"NEON BOOST",detail:"Premium path unlock",price:"$1.99",reward:"500 COINS + 25 TOKENS",kind:"paid",coins:500,tokens:25},
+ {name:"CREDIT DROP",detail:"A little more arena currency",price:"FREE",reward:"150 COINS",kind:"free",coins:150},
+ {name:"TOKEN SPARK",detail:"Premium currency reward",price:"FREE",reward:"1 TOKEN",kind:"free",tokens:1},
+ {name:"COIN CRATE",detail:"Keep your loadout growing",price:"FREE",reward:"250 COINS",kind:"free",coins:250},
+ {name:"FINAL CACHE",detail:"The last gift before the path loops",price:"FREE",reward:"300 COINS + 1 TOKEN",kind:"free",coins:300,tokens:1}
+];
+function itemPathTestAdmin(){return typeof SHOP_TEST_ADMIN==="function"&&SHOP_TEST_ADMIN();}
+function itemPathState(){const raw=careerProfile.itemPath&&typeof careerProfile.itemPath==="object"?careerProfile.itemPath:{};return {step:Math.max(0,Math.min(5,Math.floor(Number(raw.step)||0))),cycle:Math.max(1,Math.floor(Number(raw.cycle)||1))};}
+function renderItemPath(){const host=$("shopItemPath");if(!host)return;host.replaceChildren();const state=itemPathState(),item=ITEM_PATH_STEPS[state.step];ITEM_PATH_STEPS.forEach((entry,index)=>{const card=document.createElement("article");card.className=`item-path-card${index===state.step?" current":""}${index<state.step?" done":""}`;const step=document.createElement("span");step.className="path-step";step.textContent=`CYCLE ${state.cycle} · STEP ${index+1}`;const name=document.createElement("strong");name.textContent=entry.name;const detail=document.createElement("small");detail.textContent=`${entry.detail} · ${entry.reward}`;const action=document.createElement("button");action.type="button";action.dataset.itemPathStep=String(index);if(index<state.step){action.textContent="CLAIMED ✓";action.disabled=true;}else if(index>state.step){action.textContent="LOCKED";action.disabled=true;}else if(entry.kind==="paid"){action.textContent=itemPathTestAdmin()?"TEST UNLOCK · $1.99":"$1.99 · CHECKOUT COMING SOON";action.disabled=!itemPathTestAdmin();}else action.textContent="CLAIM FREE";card.append(step,name,detail,action);host.append(card);});const status=$("itemPathStatus");if(status)status.textContent=`CYCLE ${state.cycle} · STEP ${state.step+1} OF ${ITEM_PATH_STEPS.length}${item.kind==="paid"&&!itemPathTestAdmin()?" · REAL-MONEY CHECKOUT IS NOT CONNECTED, SO THIS STEP CANNOT BE PURCHASED YET.":" · Progress saves with your player profile."}`;}
+function claimItemPathStep(index){const state=itemPathState(),entry=ITEM_PATH_STEPS[state.step];if(index!==state.step||!entry)return;if(entry.kind==="paid"&&!itemPathTestAdmin()){const status=$("itemPathStatus");if(status)status.textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED. No charge was made and this reward was not unlocked.";return;}if(entry.coins)coins+=entry.coins;if(entry.tokens)tokens+=entry.tokens;state.step++;if(state.step>=ITEM_PATH_STEPS.length){state.step=0;state.cycle++;}careerProfile.itemPath=state;saveWallet();saveProfile();updateWalletUI();renderItemPath();showRewardToast("ITEM PATH REWARD",`${entry.reward} CLAIMED` ,"xp");}
 function updateShopUI(){
-  updateWalletUI();renderWeaponShop();renderShopAdvantageUpgrades();renderCrosshairShop();renderWeaponSkinShop();
+  updateWalletUI();renderItemPath();renderWeaponShop();renderShopAdvantageUpgrades();renderCrosshairShop();renderWeaponSkinShop();
   const noAds=careerProfile.shopNoAds===true,pass=hasShopSeasonPass();
   $("shopOverlay")?.classList.toggle("shop-no-promos",noAds);
   const noAdsState=$("noAdsPackageState"),passState=$("seasonPassPackageState"),perks=$("shopPerksStatus");
@@ -2343,6 +2355,7 @@ function initGameOverlays(){
   $("copyRoomInvitePauseBtn")?.addEventListener("click",copyRoomInvite);
   $("shopItems").addEventListener("click",event=>{const button=event.target.closest("[data-item]");if(button)buyShopItem(button.dataset.item);});
   $("shopWeapons").addEventListener("click",event=>{const button=event.target.closest("[data-weapon]");if(button&&!button.disabled)buyWeapon(button.dataset.weapon);});
+  $("shopItemPath")?.addEventListener("click",event=>{const button=event.target.closest("[data-item-path-step]");if(button&&!button.disabled)claimItemPathStep(Number(button.dataset.itemPathStep));});
   $("shopPermanentUpgrades")?.addEventListener("click",event=>{const button=event.target.closest("[data-shop-upgrade]");if(button&&!button.disabled)buyShopAdvantageUpgrade(button.dataset.shopUpgrade);});
   $("shopCrosshairs")?.addEventListener("click",event=>{const button=event.target.closest("[data-crosshair-action]");if(button&&!button.disabled)handleCrosshairShopAction(button.dataset.crosshairAction);});
   $("shopWeaponSkins")?.addEventListener("click",event=>{const button=event.target.closest("[data-weapon-skin-action]");if(button&&!button.disabled)handleWeaponSkinShopAction(button.dataset.weaponSkinAction);});
