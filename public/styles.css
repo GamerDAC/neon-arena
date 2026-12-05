@@ -807,3 +807,137 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .shop-promo-tile.promo-play{border-color:#62e4ad77}
 .shop-promo-tile.promo-play span{color:#9bffd1}
 @media(max-width:650px){.shop-promo-highlights{grid-template-columns:1fr}.shop-promo-tile{padding:9px 11px}}
+
+/* NEONARENA expanded shop cosmetics */
+#crosshair[data-style="micro"]{width:12px;height:12px}
+#crosshair[data-style="micro"] i{height:4px;top:4px}
+#crosshair[data-style="micro"] b{width:4px;left:4px}
+#crosshair[data-style="bracket"] i,#crosshair[data-style="bracket"] b{display:none}
+#crosshair[data-style="bracket"]:before{content:"";position:absolute;inset:1px;border:2px solid #d8ffff;border-radius:2px;clip-path:polygon(0 0,35% 0,35% 12%,12% 12%,12% 35%,0 35%,0 0,100% 0,100% 35%,88% 35%,88% 12%,65% 12%,65% 0)}
+#crosshair[data-style="diamond"]:before{content:"";position:absolute;inset:3px;border:2px solid #d8ffff;transform:rotate(45deg)}
+#crosshair[data-style="diamond"] i,#crosshair[data-style="diamond"] b{display:none}
+#crosshair[data-style="split"] i{height:7px;top:0;box-shadow:0 15px 0 #d8ffff}
+#crosshair[data-style="split"] b{width:7px;left:0;box-shadow:15px 0 0 #d8ffff}
+#crosshair[data-style="wide"] b{width:30px;left:-4px}
+#crosshair[data-style="wide"] i{height:8px;top:7px}
+#crosshair[data-style="tiny"]{transform:translate(-50%,-50%) scale(.55)}
+#crosshair[data-style="chevron"] i{display:none}
+#crosshair[data-style="chevron"] b{width:13px;left:4px;top:12px;transform:rotate(45deg)}
+#crosshair[data-style="chevron"]:after{inset:3px 3px 0;border:2px solid #d8ffff;border-top:0;border-left:0;border-radius:0;transform:rotate(45deg)}
+#crosshair[data-style="double"] i{box-shadow:-4px 0 0 #d8ffff,4px 0 0 #d8ffff}
+#crosshair[data-style="double"] b{box-shadow:0 -4px 0 #d8ffff,0 4px 0 #d8ffff}
+#crosshair[data-style="star"] i{transform:rotate(45deg)}
+#crosshair[data-style="star"] b{transform:rotate(45deg)}
+#crosshair[data-style="box"]:before{content:"";position:absolute;inset:3px;border:2px solid #d8ffff}
+#crosshair[data-style="box"] i,#crosshair[data-style="box"] b{display:none}
+#crosshair[data-style="halo"]:after{inset:-8px;border:2px solid #d8ffff;box-shadow:0 0 10px var(--cyan)}
+#crosshair[data-style="halo"] i,#crosshair[data-style="halo"] b{display:none}
+#crosshair[data-style="slant"] i{transform:rotate(25deg)}
+#crosshair[data-style="slant"] b{transform:rotate(-25deg)}
+#crosshair[data-style="pulse"]{transform:translate(-50%,-50%) scale(.82)}
+#crosshair[data-style="pulse"]:before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;left:8px;top:8px;box-shadow:0 0 9px #fff}
+.weapon-skin-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
+.weapon-skin-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #31516b;border-radius:12px;background:linear-gradient(145deg,#101b31,#0a1222)}
+.weapon-skin-card.equipped{border-color:#54f6ff;box-shadow:0 0 14px #54f6ff22}
+.weapon-skin-swatch{flex:0 0 54px;height:54px;border-radius:12px;background:radial-gradient(circle at 50% 50%,var(--skin-color),#111827 70%);border:1px solid var(--skin-color);position:relative;box-shadow:0 0 15px color-mix(in srgb,var(--skin-color) 35%,transparent)}
+.weapon-skin-swatch:before{content:"";position:absolute;left:10px;right:10px;top:24px;height:6px;border-radius:4px;background:var(--skin-color);box-shadow:0 0 8px var(--skin-color);transform:rotate(-25deg)}
+.weapon-skin-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.weapon-skin-info strong{font:700 10px Orbitron;color:#e8faff}
+.weapon-skin-info small{font-size:10px;color:#9cb2c7}
+.weapon-skin-info .shop-pack-buy{align-self:flex-start;margin-top:3px}
+
+.crosshair-preview{position:relative;display:grid;place-items:center;width:100%;height:62px;border-radius:9px;background:radial-gradient(ellipse at center,#142944,#080f1c);overflow:hidden}
+.crosshair-preview i,.crosshair-preview b{position:absolute;display:block;background:#d8ffff;box-shadow:0 0 6px #54f6ff}
+.crosshair-preview i{width:2px;height:22px}
+.crosshair-preview b{height:2px;width:22px}
+.crosshair-preview:after{content:"";position:absolute;inset:17px auto auto;border:1px solid #54f6ff55;border-radius:50%;width:30px;height:30px}
+.crosshair-preview[data-style="micro"] i{height:4px}.crosshair-preview[data-style="micro"] b{width:4px}
+.crosshair-preview[data-style="diamond"] i,.crosshair-preview[data-style="diamond"] b,.crosshair-preview[data-style="box"] i,.crosshair-preview[data-style="box"] b,.crosshair-preview[data-style="halo"] i,.crosshair-preview[data-style="halo"] b{display:none}
+.crosshair-preview[data-style="diamond"]:before{content:"";width:14px;height:14px;border:2px solid #d8ffff;transform:rotate(45deg)}
+.crosshair-preview[data-style="box"]:before{content:"";width:20px;height:20px;border:2px solid #d8ffff}
+.crosshair-preview[data-style="halo"]:after{inset:14px auto auto;width:32px;height:32px;border:2px solid #d8ffff;box-shadow:0 0 10px #54f6ff}
+.crosshair-preview[data-style="wide"] b{width:32px}
+.crosshair-preview[data-style="tiny"]{transform:scale(.8)}
+.crosshair-preview[data-style="slant"] i{transform:rotate(25deg)}.crosshair-preview[data-style="slant"] b{transform:rotate(-25deg)}
+.crosshair-preview[data-style="star"] i{transform:rotate(45deg)}.crosshair-preview[data-style="star"] b{transform:rotate(45deg)}
+.crosshair-preview[data-style="double"] i{box-shadow:-4px 0 0 #d8ffff,4px 0 0 #d8ffff}
+.crosshair-preview[data-style="double"] b{box-shadow:0 -4px 0 #d8ffff,0 4px 0 #d8ffff}
+
+
+/* v1.9.89 SHOP READABILITY PATCH
+   Scoped rules override the global game-button sizing without changing gameplay controls. */
+#shopOverlay, #shopOverlay *{box-sizing:border-box}
+#shopOverlay .shop-panel{overflow-x:hidden;overflow-y:auto}
+#shopOverlay p,
+#shopOverlay .shop-item small,
+#shopOverlay .shop-feature-copy small,
+#shopOverlay .crosshair-shop-note,
+#shopOverlay .shop-pack-status,
+#shopOverlay .weapon-skin-info small{
+  line-height:1.5;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  white-space:normal;
+  max-width:100%;
+}
+#shopOverlay .shop-section-title{line-height:1.45}
+#shopOverlay .shop-section-title small{display:block;line-height:1.45;margin-top:5px}
+#shopOverlay .shop-item{min-width:0;min-height:0;align-items:stretch;gap:9px}
+#shopOverlay .shop-item strong,
+#shopOverlay .shop-item b{line-height:1.35;overflow-wrap:anywhere}
+#shopOverlay .shop-item small{display:block;font-size:13px;letter-spacing:0;line-height:1.45}
+#shopOverlay button,
+#shopOverlay .shop-pack-buy,
+#shopOverlay .shop-advantage-card .shop-pack-buy,
+#shopOverlay .weapon-skin-info .shop-pack-buy{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  height:auto;
+  padding:9px 12px;
+  margin:5px 0 2px;
+  border-radius:10px;
+  font-family:Orbitron,Arial,sans-serif;
+  font-size:clamp(9px,1.5vw,11px);
+  font-weight:900;
+  line-height:1.3;
+  letter-spacing:.35px;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  text-overflow:clip;
+  overflow:visible;
+}
+#shopOverlay .shop-head button{width:42px;min-width:42px;flex:0 0 42px;padding:6px}
+#shopOverlay .shop-pack-card{min-width:0}
+#shopOverlay .shop-pack-card .shop-pack-buy{min-height:42px;padding:8px 6px;font-size:clamp(8px,1.3vw,10px)}
+#shopOverlay .crosshair-card,
+#shopOverlay .crosshair-shop-card,
+#shopOverlay .weapon-skin-card{min-width:0}
+#shopOverlay .weapon-skin-card{align-items:center}
+#shopOverlay .weapon-skin-info{min-width:0;overflow-wrap:anywhere}
+#shopOverlay .weapon-skin-info .shop-pack-buy{width:100%;align-self:stretch}
+#shopOverlay .shop-wallet{flex-wrap:wrap;line-height:1.5}
+#shopOverlay .shop-wallet span{min-width:120px;line-height:1.5}
+#shopOverlay .shop-coming-label{white-space:normal;line-height:1.35;text-align:center}
+#shopOverlay .shop-feature-copy{max-width:min(76%,560px);min-width:0}
+#shopOverlay .shop-feature-copy strong{line-height:1.25;overflow-wrap:anywhere}
+#shopOverlay .shop-feature-copy small{font-size:14px;line-height:1.5;max-width:100%}
+@media(max-width:650px){
+  #shopOverlay .shop-panel{padding:12px}
+  #shopOverlay .shop-items{grid-template-columns:1fr}
+  #shopOverlay .shop-pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shopOverlay .shop-item{padding:12px}
+  #shopOverlay button,#shopOverlay .shop-pack-buy{font-size:10px;letter-spacing:.2px;padding:10px 8px}
+  #shopOverlay .shop-feature-copy{max-width:78%}
+}
+@media(max-width:380px){
+  #shopOverlay .shop-pack-grid{grid-template-columns:1fr}
+  #shopOverlay .shop-wallet span{min-width:100%}
+  #shopOverlay .shop-feature-copy{max-width:100%;padding-right:42px}
+  #shopOverlay .shop-feature-art{opacity:.35}
+}

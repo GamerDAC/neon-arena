@@ -1,4 +1,20 @@
-# NEONARENA by GamerDAC v1.9.84
+# NEONARENA by GamerDAC v1.9.87
+
+## v1.9.87 buyable crosshair cosmetics
+
+- Added six equipable crosshair styles: Classic Neon (free), Micro Dot, Orbit Ring, Volt X, Tactical T, and Precision Plus.
+- Each premium crosshair is listed at $0.50 USD and is cosmetic-only; crosshair choice does not change weapon accuracy or damage.
+- Crosshair ownership and equipped selection are saved in the local player profile and restored on load.
+- In the current test storefront, only the shop test administrator can simulate a $0.50 purchase. Other players see Xsolla Coming Soon because real-money checkout is not connected. No real charge is processed.
+- The current-season pass unlocks eligible crosshair cosmetics while active.
+
+## v1.9.86 storefront CSS repair
+
+- Fixed misplaced storefront CSS that was appearing as visible text instead of styling the page.
+
+## v1.9.85 bot hit feedback
+
+- Added bot-hit confirmation with target name, damage, green crosshair flash, and reduced camera shake.
 
 ## v1.9.84 guest offline play, online sign-in, and weapon model pass
 

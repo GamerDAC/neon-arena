@@ -41,7 +41,7 @@ const DAILY_TEMPLATES=[
  {id:"daily_matches",title:"DROP IN",desc:"Play 2 matches",goal:2,metric:"matches",reward:140},
  {id:"daily_emotes",title:"SHOW SOME STYLE",desc:"Use 2 emotes",goal:2,metric:"emotes",reward:100}
 ];
-function freshProfile(){return {kills:0,deaths:0,matches:0,wins:0,emotes:0,damage:0,bestStreak:0,totalXP:0,unlocked:["cyan"],achievements:[],completedMissions:[],missionDate:"",missionProgress:{},lastMatchAt:0,seasonId:"neon_s01",seasonXP:0,claimedFree:[],claimedPremium:[],premiumPass:false,activeSeasonNumber:1,seasonStates:{},ownedWeaponSkins:["standard"],weaponSkin:"standard",killEffect:"classic",shopUpgrades:{},completedWeekly:[],weeklyProgress:{},weeklyDate:""};}
+function freshProfile(){return {kills:0,deaths:0,matches:0,wins:0,emotes:0,damage:0,bestStreak:0,totalXP:0,unlocked:["cyan"],achievements:[],completedMissions:[],missionDate:"",missionProgress:{},lastMatchAt:0,seasonId:"neon_s01",seasonXP:0,claimedFree:[],claimedPremium:[],premiumPass:false,activeSeasonNumber:1,seasonStates:{},ownedWeaponSkins:["standard"],weaponSkin:"standard",killEffect:"classic",shopUpgrades:{},ownedCrosshairs:["classic"],equippedCrosshair:"classic",completedWeekly:[],weeklyProgress:{},weeklyDate:""};}
 function loadProfile(){try{return {...freshProfile(),...JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}")};}catch{return freshProfile();}}
 let careerProfile=loadProfile();
 function saveProfile(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(careerProfile));}catch{}}
@@ -576,6 +576,105 @@ const SHOP_ADVANTAGE_UPGRADES=[
  {id:"overdrive_servo",name:"OVERDRIVE SERVO",icon:"💨",max:5,base:12,step:12,description:"Increase movement speed by 4% per level.",effect:"+4% MOVEMENT / LEVEL"},
  {id:"nanite_regen",name:"NANITE REGENERATOR",icon:"✚",max:5,base:14,step:14,description:"Regenerate 1.5 shield per second after avoiding damage for 6 seconds.",effect:"+1.5 SHIELD REGEN / LEVEL"}
 ];
+const CROSSHAIR_CATALOG=[
+ {id:"classic",name:"CLASSIC NEON",description:"The original NEONARENA reticle.",price:0},
+ {id:"micro",name:"MICRO DOT",description:"Compact center mark for a cleaner view.",price:.50},
+ {id:"circle",name:"ORBIT RING",description:"A bright circular aiming ring.",price:.50},
+ {id:"x",name:"VOLT X",description:"Angled crosshair with a sharp center.",price:.50},
+ {id:"tactical",name:"TACTICAL T",description:"Open lower sightline for precise aiming.",price:.50},
+ {id:"plus",name:"PRECISION PLUS",description:"Slim, extended precision lines.",price:.50},
+ {id:"bracket",name:"LOCK BRACKETS",description:"Four corner brackets frame the target.",price:.50},
+ {id:"diamond",name:"DIAMOND CORE",description:"Angular diamond-inspired reticle.",price:.50},
+ {id:"split",name:"SPLIT SIGNAL",description:"Separated segments with an open center.",price:.50},
+ {id:"wide",name:"WIDE SCAN",description:"Wide horizontal scan lines.",price:.50},
+ {id:"tiny",name:"PIXEL PIN",description:"A tiny, low-profile aiming mark.",price:.50},
+ {id:"chevron",name:"NOVA CHEVRON",description:"Downward-pointing tactical chevron.",price:.50},
+ {id:"double",name:"DOUBLE VISION",description:"Twin-line futuristic reticle.",price:.50},
+ {id:"star",name:"STARFALL",description:"Four-point starburst reticle.",price:.50},
+ {id:"box",name:"TARGET BOX",description:"Compact square target frame.",price:.50},
+ {id:"halo",name:"SOLAR HALO",description:"Open center with a glowing outer halo.",price:.50},
+ {id:"slant",name:"SLANT DRIVE",description:"Fast angled reticle with a sharp profile.",price:.50},
+ {id:"pulse",name:"PULSE POINT",description:"A bright center point with short arms.",price:.50}
+];
+function ensureCrosshairProfile(){
+ if(!Array.isArray(careerProfile.ownedCrosshairs))careerProfile.ownedCrosshairs=["classic"];
+ if(!careerProfile.ownedCrosshairs.includes("classic"))careerProfile.ownedCrosshairs.unshift("classic");
+ if(!careerProfile.equippedCrosshair||!careerProfile.ownedCrosshairs.includes(careerProfile.equippedCrosshair))careerProfile.equippedCrosshair="classic";
+}
+function applyEquippedCrosshair(){
+ ensureCrosshairProfile();
+ const el=$("crosshair");if(el)el.dataset.style=careerProfile.equippedCrosshair;
+}
+function renderCrosshairShop(){
+ const host=$("shopCrosshairs");if(!host)return;ensureCrosshairProfile();host.replaceChildren();
+ CROSSHAIR_CATALOG.forEach(item=>{
+  const owned=careerProfile.ownedCrosshairs.includes(item.id),equipped=careerProfile.equippedCrosshair===item.id,pass=hasShopSeasonPass();
+  const card=document.createElement("article");card.className=`crosshair-shop-card${equipped?" equipped":""}`;
+  const preview=document.createElement("div");preview.className="crosshair-preview";preview.dataset.style=item.id;preview.innerHTML="<i></i><b></b>";
+  const info=document.createElement("div");info.className="crosshair-shop-info";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const desc=document.createElement("small");desc.textContent=item.description;
+  const price=document.createElement("span");price.className="crosshair-price";price.textContent=item.price===0?"FREE":owned?"OWNED":"$0.50 USD";
+  const action=document.createElement("button");action.type="button";action.className="shop-pack-buy";action.dataset.crosshairAction=item.id;
+  action.disabled=equipped||(!owned&&!SHOP_TEST_ADMIN()&&!pass);
+  action.textContent=equipped?"EQUIPPED":owned?"EQUIP":pass?"UNLOCK FREE · SEASON PASS":SHOP_TEST_ADMIN()?"TEST BUY · $0.50":"XSOLLA COMING SOON";
+  info.append(name,desc,price,action);card.append(preview,info);host.append(card);
+ });
+}
+function handleCrosshairShopAction(id){
+ const item=CROSSHAIR_CATALOG.find(entry=>entry.id===id);if(!item)return;ensureCrosshairProfile();
+ const owned=careerProfile.ownedCrosshairs.includes(id),pass=hasShopSeasonPass();
+ if(!owned){if(!pass&&!SHOP_TEST_ADMIN()){$("crosshairShopStatus").textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED YET. NO CHARGE WAS MADE.";return;}
+  careerProfile.ownedCrosshairs.push(id);saveProfile();
+  $("crosshairShopStatus").textContent=pass?`${item.name} unlocked free with your Season Pass.`:`TEST PURCHASE COMPLETE · ${item.name} unlocked. No real payment was processed.`;
+ }else{$("crosshairShopStatus").textContent=`${item.name} equipped.`;}
+ careerProfile.equippedCrosshair=id;saveProfile();applyEquippedCrosshair();renderCrosshairShop();sfx("token");
+}
+const SHOP_WEAPON_SKINS=[
+ {id:"skin_cyber",name:"CYBER FLUX",color:0x42f5ff,cost:250,description:"Electric cyan finish."},
+ {id:"skin_ember",name:"EMBERCORE",color:0xff633d,cost:350,description:"Hot orange and ember red."},
+ {id:"skin_void",name:"VOID PURPLE",color:0xa879ff,cost:450,description:"Deep violet energy finish."},
+ {id:"skin_frost",name:"FROSTBYTE",color:0xb8f4ff,cost:550,description:"Icy blue-white finish."},
+ {id:"skin_venom",name:"VENOM CIRCUIT",color:0x83ff62,cost:650,description:"Toxic neon green finish."},
+ {id:"skin_sunset",name:"SUNSET DRIVE",color:0xff9bca,cost:750,description:"Pink sunset glow."},
+ {id:"skin_gold",name:"GOLD RUSH",color:0xffd15c,cost:850,description:"Polished championship gold."},
+ {id:"skin_stealth",name:"STEALTH OPS",color:0x8c9bad,cost:950,description:"Cool graphite finish."},
+ {id:"skin_arctic",name:"ARCTIC SHOCK",color:0x74d9ff,cost:1050,description:"Glacier-blue weapon glow."},
+ {id:"skin_prism",name:"PRISM BREAK",color:0xff63e6,cost:1200,description:"Bright magenta prism finish."}
+];
+function ensureWeaponSkinProfile(){
+ if(!Array.isArray(careerProfile.ownedWeaponSkins))careerProfile.ownedWeaponSkins=["default"];
+ if(!careerProfile.ownedWeaponSkins.includes("default"))careerProfile.ownedWeaponSkins.unshift("default");
+ if(careerProfile.weaponSkin&&!careerProfile.ownedWeaponSkins.includes(careerProfile.weaponSkin))careerProfile.ownedWeaponSkins.push(careerProfile.weaponSkin);
+ if(!careerProfile.weaponSkin)careerProfile.weaponSkin="default";
+}
+function renderWeaponSkinShop(){
+ const host=$("shopWeaponSkins");if(!host)return;ensureWeaponSkinProfile();host.replaceChildren();
+ SHOP_WEAPON_SKINS.forEach(item=>{
+  const owned=careerProfile.ownedWeaponSkins.includes(item.id),equipped=careerProfile.weaponSkin===item.id,pass=hasShopSeasonPass();
+  const card=document.createElement("article");card.className=`weapon-skin-card${equipped?" equipped":""}`;
+  const swatch=document.createElement("div");swatch.className="weapon-skin-swatch";swatch.style.setProperty("--skin-color",`#${item.color.toString(16).padStart(6,"0")}`);
+  const info=document.createElement("div");info.className="weapon-skin-info";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const desc=document.createElement("small");desc.textContent=item.description;
+  const price=document.createElement("span");price.className="crosshair-price";price.textContent=owned?"OWNED":`${item.cost.toLocaleString()} COINS`;
+  const action=document.createElement("button");action.type="button";action.className="shop-pack-buy";action.dataset.weaponSkinAction=item.id;
+  action.disabled=equipped||(!owned&&!SHOP_TEST_ADMIN()&&!pass);
+  action.textContent=equipped?"EQUIPPED":owned?"EQUIP":pass?"UNLOCK FREE · SEASON PASS":SHOP_TEST_ADMIN()?"TEST BUY":"TEST STORE PREVIEW";
+  info.append(name,desc,price,action);card.append(swatch,info);host.append(card);
+ });
+}
+function handleWeaponSkinShopAction(id){
+ const item=SHOP_WEAPON_SKINS.find(entry=>entry.id===id);if(!item)return;ensureWeaponSkinProfile();
+ const owned=careerProfile.ownedWeaponSkins.includes(id),pass=hasShopSeasonPass();
+ if(!owned){
+  if(!pass&&!SHOP_TEST_ADMIN()){$("weaponSkinShopStatus").textContent="SHOP TEST PREVIEW · No real payment was processed.";return;}
+  if(!pass){if(coins<item.cost){$("weaponSkinShopStatus").textContent="Not enough coins. Collect more in the arena.";return;}coins-=item.cost;}
+  careerProfile.ownedWeaponSkins.push(id);
+  $("weaponSkinShopStatus").textContent=pass?`${item.name} unlocked free with your Season Pass.`:`TEST PURCHASE COMPLETE · ${item.name} unlocked for ${item.cost} coins.`;
+ }else{$("weaponSkinShopStatus").textContent=`${item.name} equipped.`;}
+ careerProfile.weaponSkin=id;saveProfile();saveWallet();updateWeaponPresentation();updateWalletUI();renderWeaponSkinShop();sfx("token");
+}
 function shopUpgradeLevel(id){const value=Number(careerProfile.shopUpgrades?.[id])||0;return THREE.MathUtils.clamp(Math.floor(value),0,5);}
 function shopUpgradeCost(item){return item.base+shopUpgradeLevel(item.id)*item.step;}
 function getMaxShield(){return 100+shopUpgradeLevel("titan_plating")*20;}
@@ -1858,7 +1957,7 @@ function getActiveWeapon(){
 }
 function updateWeaponPresentation(){
   const weapon=getActiveWeapon(),gun=player?.userData?.gun;
-  const seasonWeaponMatch=(careerProfile.weaponSkin||"").match(/^s(\d{2})_/);const passTint=({pulse_blue:0x43d9ff,hazard:0xff9b35,arctic:0x9cecff,goldline:0xffd15c})[careerProfile.weaponSkin]||(seasonWeaponMatch?SEASON_PALETTES[(Number(seasonWeaponMatch[1])-1)%SEASON_PALETTES.length]:weapon.color);
+  const seasonWeaponMatch=(careerProfile.weaponSkin||"").match(/^s(\d{2})_/);const shopSkin=SHOP_WEAPON_SKINS?.find(item=>item.id===careerProfile.weaponSkin);const passTint=shopSkin?.color||({pulse_blue:0x43d9ff,hazard:0xff9b35,arctic:0x9cecff,goldline:0xffd15c})[careerProfile.weaponSkin]||(seasonWeaponMatch?SEASON_PALETTES[(Number(seasonWeaponMatch[1])-1)%SEASON_PALETTES.length]:weapon.color);
   if($("ammo"))$("ammo").textContent=weapon.name;
   if(gun?.userData?.weaponMat){gun.userData.weaponMat.color.setHex(passTint);gun.userData.weaponMat.emissive.setHex(passTint);}
   if(gun?.userData?.muzzle)gun.userData.muzzle.color.setHex(passTint);
@@ -1877,7 +1976,7 @@ function renderWeaponShop(){
   });
 }
 function updateShopUI(){
-  updateWalletUI();renderWeaponShop();renderShopAdvantageUpgrades();
+  updateWalletUI();renderWeaponShop();renderShopAdvantageUpgrades();renderCrosshairShop();renderWeaponSkinShop();
   const noAds=careerProfile.shopNoAds===true,pass=hasShopSeasonPass();
   $("shopOverlay")?.classList.toggle("shop-no-promos",noAds);
   const noAdsState=$("noAdsPackageState"),passState=$("seasonPassPackageState"),perks=$("shopPerksStatus");
@@ -2092,7 +2191,7 @@ function initShopAdScheduler(){
   window.setInterval(()=>{
     if(!running||mode!=="bots"||paused||careerProfile.shopNoAds===true){if(careerProfile.shopNoAds===true)shopAdElapsedMs=0;return;}
     shopAdElapsedMs+=1000;
-    if(shopAdElapsedMs>=600000)showShopAd();
+    if(shopAdElapsedMs>=300000)showShopAd();
   },1000);
   $("shopAdCloseBtn")?.addEventListener("click",()=>hideShopAd(true));
   $("shopAdVisitBtn")?.addEventListener("click",()=>{
@@ -2199,6 +2298,9 @@ function initGameOverlays(){
   $("shopItems").addEventListener("click",event=>{const button=event.target.closest("[data-item]");if(button)buyShopItem(button.dataset.item);});
   $("shopWeapons").addEventListener("click",event=>{const button=event.target.closest("[data-weapon]");if(button&&!button.disabled)buyWeapon(button.dataset.weapon);});
   $("shopPermanentUpgrades")?.addEventListener("click",event=>{const button=event.target.closest("[data-shop-upgrade]");if(button&&!button.disabled)buyShopAdvantageUpgrade(button.dataset.shopUpgrade);});
+  $("shopCrosshairs")?.addEventListener("click",event=>{const button=event.target.closest("[data-crosshair-action]");if(button&&!button.disabled)handleCrosshairShopAction(button.dataset.crosshairAction);});
+  $("shopWeaponSkins")?.addEventListener("click",event=>{const button=event.target.closest("[data-weapon-skin-action]");if(button&&!button.disabled)handleWeaponSkinShopAction(button.dataset.weaponSkinAction);});
+  applyEquippedCrosshair();
   $("fullscreenBtn").addEventListener("click",async()=>{if(document.fullscreenElement)await document.exitFullscreen?.();else await enterRequiredFullscreen();updateFullscreenButtons();});
   $("gameFullscreenBtn").addEventListener("click",async()=>{if(document.fullscreenElement)await document.exitFullscreen?.();else await enterRequiredFullscreen();updateFullscreenButtons();});
   $("mobileModeBtn").addEventListener("click",()=>setMobileMode(!mobileModeEnabled));
