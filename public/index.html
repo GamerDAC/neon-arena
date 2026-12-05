@@ -1271,21 +1271,6 @@ html,body{width:100%;height:100%;}
 .touch-actions #touchJump:active,.touch-actions #touchJump.is-held{background:#17627a;color:#fff;box-shadow:0 0 24px #54f6ff88;transform:scale(.96)}
 #botDifficultyRow{margin:14px 0;padding:12px;background:#09182a;border:1px solid #35536b}
 
-/* GamerDAC account sign-in */
-.account-panel{margin:14px 0 16px;padding:14px;background:linear-gradient(135deg,#0b1b30dd,#10162cdd);border:1px solid #31536c;border-radius:12px}
-.account-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font:800 10px Orbitron,sans-serif;letter-spacing:1.2px;color:#54f6ff}
-.account-panel-heading small{font:700 9px Rajdhani,sans-serif;letter-spacing:.8px;color:#90a9bf}
-.account-panel label{margin-top:8px}
-.account-panel input{margin-top:5px!important}
-.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.account-actions button,#accountLogoutBtn{min-height:38px;font:800 10px Orbitron,sans-serif;letter-spacing:.7px}
-.account-welcome{padding:10px 0;color:#9eb5c9;font:700 10px Orbitron,sans-serif;letter-spacing:1px}
-.account-welcome strong{display:block;margin-top:5px;color:#54f6ff;font-size:15px}
-.account-status{margin:9px 0 0;color:#a9c2d4;font:600 12px Rajdhani,sans-serif;min-height:16px}
-.account-status.error{color:#ff8cae}
-.account-status.success{color:#80ffc1}
-.account-footnote{display:block;margin-top:6px;color:#70869d;font:600 10px Rajdhani,sans-serif}
-@media(max-width:520px){.account-panel{padding:11px}.account-panel-heading{font-size:9px}.account-actions button{font-size:9px}}
 
 
 /* NEONARENA player-to-player community forum */
@@ -1962,7 +1947,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 @media(max-width:380px){body.phone-view .device-form-card{padding:20px 15px}body.phone-view .device-choice-row{gap:8px}}
 
 
-/* v1.9.65: mandatory GamerDAC identity + unmistakable main lobby CTA */
+/* v1.9.66: guest access + unmistakable main lobby CTA */
 .default-lobby-row{display:block;margin-top:12px}
 #lanBtn.default-lobby-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;min-height:88px;padding:18px 14px;flex:none;border:2px solid #86efac;border-radius:12px;background:linear-gradient(135deg,#15803d 0%,#16a34a 48%,#22c55e 100%);color:#f0fff4;box-shadow:0 0 0 3px #22c55e22,0 10px 32px #16a34a55,inset 0 1px 0 #ffffff44;text-shadow:0 1px 2px #064e3b;}
 #lanBtn.default-lobby-cta span{font:900 17px Orbitron,sans-serif;letter-spacing:1.8px}
@@ -1978,20 +1963,6 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <section class="panel">
       <h1>ENTER THE GRID</h1>
       <p class="muted">A fast, colorful first-person arena. Play solo, build arenas, or join friends online with a private room code.</p>
-      <section id="accountPanel" class="account-panel" aria-label="NEONARENA account">
-        <div class="account-panel-heading"><span>GAMERDAC ACCOUNT</span><small>REGISTER · SIGN IN · SIGN OUT</small></div>
-        <div id="accountSignedOut">
-          <label>USERNAME<input id="accountUsername" maxlength="16" minlength="3" placeholder="3–16 letters, numbers or _" autocomplete="username"></label>
-          <label>PASSWORD<input id="accountPassword" type="password" minlength="10" maxlength="128" placeholder="At least 10 characters" autocomplete="current-password"></label>
-          <div class="account-actions"><button id="accountLoginBtn" type="button" class="primary">LOG IN</button><button id="accountRegisterBtn" type="button">CREATE ACCOUNT</button></div>
-        </div>
-        <div id="accountSignedIn" class="hidden">
-          <div class="account-welcome">SIGNED IN AS <strong id="accountUsernameLabel">PLAYER</strong></div>
-          <button id="accountLogoutBtn" type="button">LOG OUT</button>
-        </div>
-        <p id="accountStatus" class="account-status" aria-live="polite">Sign in or create a GamerDAC account to play, build a home, and use the forum.</p>
-        <small class="account-footnote">GamerDAC account required for all play, homes, and forums · Limit: 2 registered accounts per network IP · Passwords securely hashed.</small>
-      </section>
       <label>CALLSIGN<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
       <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button><button id="communityForumBtn" type="button">💬 COMMUNITY FORUM</button></div>
       <div class="actions">
@@ -2132,7 +2103,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.65 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <div class="footer">NEONARENA by GamerDAC v1.9.66 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
   </main>
 
   <div id="battlePassOverlay" class="battlepass-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="battlePassTitle">

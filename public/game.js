@@ -325,7 +325,7 @@ function renderHomeInterior(root,home=myHome,visitor=false){
  root.append(section);requestAnimationFrame(()=>buildInteriorRoom(canvas,owned,home.name||"YOUR"));
 }
 async function publishMyHome(){
- if(!requireGamerDACAccount("publish a home"))return;
+ 
  try{const result=await homeApi("/api/homes/publish",homeSnapshot());myHome.communityId=result.id;saveHome();if(typeof feed==="function")feed("HOME PUBLISHED TO THE COMMUNITY!");await renderCommunityHomes();}
  catch(error){alert(`Could not publish your home: ${error.message}. Open the hosted multiplayer version to share homes.`);}
 }
@@ -337,7 +337,7 @@ async function renderCommunityHomes(){
  const refresh=document.createElement("button");refresh.textContent="↻ REFRESH HOMES";refresh.addEventListener("click",renderCommunityHomes);actions.append(publish,refresh);root.append(actions);
  const status=document.createElement("p");status.className="home-note";status.textContent="Loading player homes from the online neighborhood…";root.append(status);
  try{
-  const data=await homeApi("/api/homes");status.remove();const ownPublished=data.homes?.find(x=>String(x.accountId||"")===String(currentGamerDACAccount?.id||""));if(ownPublished){myHome.health=ownPublished.health??100;if(ownPublished.destroyed){myHome={created:false,style:"starter",decor:[],interior:[],upgrades:0,health:100,lastMaintainedAt:Date.now()};}try{localStorage.setItem(HOME_KEY,JSON.stringify(myHome));}catch{}}
+  const data=await homeApi("/api/homes");status.remove();const ownPublished=data.homes?.find(x=>String(x.ownerKey||"")===String(HOME_OWNER_KEY));if(ownPublished){myHome.health=ownPublished.health??100;if(ownPublished.destroyed){myHome={created:false,style:"starter",decor:[],interior:[],upgrades:0,health:100,lastMaintainedAt:Date.now()};}try{localStorage.setItem(HOME_KEY,JSON.stringify(myHome));}catch{}}
   if(!data.homes?.length){const empty=document.createElement("div");empty.className="home-community-empty";empty.textContent="No homes published yet. Be the first to open your doors!";root.append(empty);return;}
   for(const h of data.homes){
    const card=document.createElement("article");card.className="home-community-card";
@@ -353,7 +353,7 @@ async function renderCommunityHomes(){
    const visit=document.createElement("button");visit.textContent=h.destroyed?"DESTROYED":"VISIT HOME";visit.disabled=!!h.destroyed;visit.addEventListener("click",async()=>{try{await homeApi(`/api/homes/${h.id}/visit`,{voter:HOME_VOTER_KEY});showCommunityHome(h);}catch(e){alert(e.message);}});
    const score=document.createElement("select");score.setAttribute("aria-label",`Rate ${h.name}'s home`);score.innerHTML='<option value="5">★★★★★ 5</option><option value="4">★★★★ 4</option><option value="3">★★★ 3</option><option value="2">★★ 2</option><option value="1">★ 1</option>';
    const rate=document.createElement("button");rate.textContent="RATE";rate.addEventListener("click",async()=>{try{await homeApi(`/api/homes/${h.id}/rate`,{voter:HOME_VOTER_KEY,score:Number(score.value)});rate.textContent="RATED ✓";rate.disabled=true;await renderCommunityHomes();}catch(e){alert(e.message);}});
-   const raid=document.createElement("button");raid.textContent=`⚔ RAID · ${HOME_RAID_COST} COINS`;raid.disabled=String(h.accountId||"")===String(currentGamerDACAccount?.id||"")||h.destroyed;raid.addEventListener("click",()=>raidPlayerHome(h));controls.append(visit,score,rate,raid);info.append(name,meta,rating,controls);card.append(preview,info);root.append(card);
+   const raid=document.createElement("button");raid.textContent=`⚔ RAID · ${HOME_RAID_COST} COINS`;raid.disabled=String(h.ownerKey||"")===String(HOME_OWNER_KEY)||h.destroyed;raid.addEventListener("click",()=>raidPlayerHome(h));controls.append(visit,score,rate,raid);info.append(name,meta,rating,controls);card.append(preview,info);root.append(card);
   }
  }catch(error){status.textContent=`Community homes are available on the hosted multiplayer server. ${error.message}`;}
 }
@@ -378,7 +378,7 @@ function renderMyHome(){
  const root=$("myHomeContent");if(!root)return;applyHomeDecay();root.replaceChildren();const stash=myHome.buildMaterials||{wood:0,stone:0,dirt:0};const stashLine=document.createElement("div");stashLine.className="home-upgrade-strip";stashLine.textContent=`BUILD MATERIALS · WOOD ${stash.wood||0} · STONE ${stash.stone||0} · DIRT ${stash.dirt||0}`;root.append(stashLine);
  const kills=careerProfile.kills||0,rank=homeRank(),decorCount=(myHome.decor||[]).length;
  const stats=document.createElement("div");stats.className="home-stats";stats.innerHTML=`<span><b>${kills}</b><small>CAREER FRAGS</small></span><span><b>${decorCount}</b><small>DECOR ITEMS</small></span><span><b>${myHome.upgrades||0}</b><small>HOME UPGRADES</small></span><span><b>${rank+1}</b><small>HOME CLASS</small></span>`;root.append(stats);
- if(!myHome.created){const intro=document.createElement("div");intro.className="home-create-card";intro.innerHTML='<div class="home-create-icon">⌂</div><h3>YOUR OWN CORNER OF THE GRID</h3><p>Create a free starter plot. Earn frags to unlock bigger home styles, then spend match coins on decorations and upgrades.</p>';const create=document.createElement("button");create.className="primary";create.textContent="＋ CREATE MY HOME PLOT";create.addEventListener("click",()=>{if(!requireGamerDACAccount("create a home"))return;myHome.created=true;saveHome();renderMyHome();});intro.append(create);root.append(intro);const community=document.createElement("div");community.id="communityHomes";root.append(community);renderCommunityHomes();return;}
+ if(!myHome.created){const intro=document.createElement("div");intro.className="home-create-card";intro.innerHTML='<div class="home-create-icon">⌂</div><h3>YOUR OWN CORNER OF THE GRID</h3><p>Create a free starter plot. Earn frags to unlock bigger home styles, then spend match coins on decorations and upgrades.</p>';const create=document.createElement("button");create.className="primary";create.textContent="＋ CREATE MY HOME PLOT";create.addEventListener("click",()=>{myHome.created=true;saveHome();renderMyHome();});intro.append(create);root.append(intro);const community=document.createElement("div");community.id="communityHomes";root.append(community);renderCommunityHomes();return;}
  const preview=document.createElement("div");preview.className=`home-preview home-rank-${rank}`;const house=document.createElement("div");house.className=`home-house home-style-${rank}`;house.innerHTML='<div class="home-roof"></div><div class="home-upper"></div><div class="home-lower"><i></i><i></i><i></i></div><div class="home-door"></div><div class="home-steps"></div>';preview.append(house);
  const decoMap={garden:'🌳',drive:'🚗',lights:'💡',pool:'🏊',garage:'🚘',tower:'🏙️',portal:'🌀',statue:'🏆'};
  (myHome.decor||[]).forEach(id=>{const item=document.createElement("span");item.className=`home-prop prop-${id}`;item.textContent=decoMap[id]||"✦";preview.append(item);});
@@ -394,7 +394,7 @@ function renderMyHome(){
  for(const item of HOME_DECOR){const owned=(myHome.decor||[]).includes(item.id),unlocked=kills>=item.frags;const card=document.createElement("div");card.className="home-decor-card";const icon=document.createElement("strong");icon.textContent=item.icon;const name=document.createElement("b");name.textContent=item.name;const desc=document.createElement("small");desc.textContent=unlocked?item.desc:`UNLOCK AT ${item.frags} FRAGS`;const buy=document.createElement("button");buy.textContent=owned?"INSTALLED":unlocked?`ADD · ${item.cost} COINS`:`🔒 ${item.frags} FRAGS`;buy.disabled=owned||!unlocked||coins<item.cost;buy.addEventListener("click",()=>{if(owned||!unlocked||coins<item.cost)return;coins-=item.cost;myHome.decor.push(item.id);saveWallet();saveHome();updateWalletUI();renderMyHome();});card.append(icon,name,desc,buy);grid.append(card);}root.append(grid);
  const note=document.createElement("p");note.className="home-note";note.textContent="Your home, frags, upgrades, and decorations are saved in this browser. More career frags unlock higher-end decor and improve your home's appearance.";root.append(note);const community=document.createElement("div");community.id="communityHomes";root.append(community);renderCommunityHomes();
 }
-function openMyHome(){if(!requireGamerDACAccount("create or manage a home"))return;renderMyHome();$("myHomeOverlay")?.classList.remove("hidden");}
+function openMyHome(){renderMyHome();$("myHomeOverlay")?.classList.remove("hidden");}
 function closeMyHome(){$("myHomeOverlay")?.classList.add("hidden");if(interiorRenderer){interiorCleanup?.();interiorCleanup=null;interiorRenderer.dispose();interiorRenderer=null;cancelAnimationFrame(interiorFrame);}}
 
 let selectedSkinId=(()=>{try{return localStorage.getItem("neonArenaSkin")||"cyan";}catch{return "cyan";}})();
@@ -405,7 +405,7 @@ function initPlayerCustomization(){syncProfileUnlocks();const toggle=$("killFeed
 function addKillFeed(killer,victim){if(!killFeedEnabled)return;const box=$("killFeed");if(!box)return;const row=document.createElement("div");row.className=`kill-feed-row kill-effect-${careerProfile.killEffect||"classic"}`;const a=document.createElement("b"),b=document.createElement("b"),i=document.createElement("span");a.textContent=String(killer||"PLAYER").slice(0,18);b.textContent=String(victim||"RIVAL").slice(0,18);i.textContent=({ion_burst:"✹",pixel_pop:"▦",void_rift:"◉",neon_spark:"✧"})[careerProfile.killEffect]||"✦";row.append(a,i,b);box.prepend(row);while(box.children.length>5)box.lastElementChild.remove();setTimeout(()=>row.remove(),5200);}
 function triggerEmote(id="wave"){const icon=({wave:"👋",gg:"GG!",dance:"♪ DANCE ♪",taunt:"⚡"})[id]||"👋";matchEmotes++;recordCareer("emotes");feed(`EMOTE · ${icon}`);if((mode==="lan"||mode==="world")&&socket?.readyState===1)sendSocket({type:"emote",emote:id});const b=$("emoteBubble");if(b){b.textContent=icon;b.classList.remove("hidden");setTimeout(()=>b.classList.add("hidden"),1400);}}
 function showMvpAward(){const box=$("mvpAward");if(!box)return;box.replaceChildren();const small=document.createElement("small"),strong=document.createElement("strong"),span=document.createElement("span");small.textContent="MATCH AWARD";strong.textContent=matchKills>=10?"ARENA MVP":matchKills>=5?"TOP FRAGGER":"MATCH CONTRIBUTOR";span.textContent=`${$("callsign")?.value||"PLAYER"} · ${matchKills} ELIMINATIONS`;box.append(small,strong,span);box.classList.remove("hidden");setTimeout(()=>box.classList.add("hidden"),6500);}
-let renderer, scene, camera, clock, player, running=false, mode="bots";
+let renderer, scene, camera, clock, player, running=false, mode="bots", requestedCallsign="";
 let motionBlurEnabled=(()=>{try{return localStorage.getItem("neonArenaMotionBlur")==="true";}catch{return false;}})();
 let fpsLimit=(()=>{try{const n=Number(localStorage.getItem("neonArenaFPS"));return [30,60,90,120,0].includes(n)?n:60;}catch{return 60;}})();
 let lastRenderAt=0,wallJumpVisual=0,lastBlurPosition=null;
@@ -2113,6 +2113,15 @@ function connectLAN(){
     }
     if(m.type==="join"){addRemote(m.player);clearLobbySparringBots();$("playerCount").textContent=`${remotes.size+1} IN ARENA`;}
     if(m.type==="state")updateRemote(m.player);
+    if(m.type==="name-update"){
+      if(m.names&&typeof m.names==="object"){
+        for(const [playerId,displayName] of Object.entries(m.names)){
+          if(playerId===myId){const field=$("callsign");if(field)field.value=String(displayName).slice(0,14);}
+          else {const remote=remotes.get(playerId);if(remote){remote.name=String(displayName);setNameplateSpeaking(remote,remote.speaking);}}
+        }
+        updateRoster();
+      }
+    }
     if(m.type==="chat"){chatLog(`${m.name}: ${m.text}`,"player");const sender=remotes.get(m.id);if(sender)showRemoteChatBubble(sender,m.text);}
     if(m.type==="shot-visual")renderRemoteShot(m);
     
@@ -2162,7 +2171,7 @@ function connectLAN(){
 function renderSharedFilesFromRefresh(){
   if(!$("downloadsPanel").classList.contains("hidden"))refreshSharedFiles();
 }
-function sendState(){if(socket?.readyState===1&&player)socket.send(JSON.stringify({type:"state",name:$("callsign").value,color:currentSkin().color,skin:selectedSkinId,x:player.position.x,y:player.position.y,z:player.position.z,rot:yaw}));}
+function sendState(){if(socket?.readyState===1&&player)socket.send(JSON.stringify({type:"state",name:requestedCallsign||$("callsign").value,color:currentSkin().color,skin:selectedSkinId,x:player.position.x,y:player.position.y,z:player.position.z,rot:yaw}));}
 function makeCharacter(color=0xff4eaa,withOnlineGun=false){
   // Gameplay forward is -Z at zero yaw. Keep the network/physics root untouched,
   // and rotate only the visible rig so the chest, visor and weapon face forward.
@@ -3250,11 +3259,7 @@ function startMiniGame(id){
 }
 
 function start(which,minigameId=null){
-  if(!currentGamerDACAccount){
-    if(!accountStateReady&&location.protocol!=="file:")refreshAccountState().then(()=>{if(currentGamerDACAccount)start(which,minigameId);});
-    else requireGamerDACAccount("play NEONARENA, including matches against bots");
-    return;
-  }
+  requestedCallsign=(($("callsign")?.value||"PLAYER").trim()||"PLAYER").slice(0,14);
   if(renderer){
     if(socket){stopAnnouncingMusic();socket.close();socket=null;}
     if(document.pointerLockElement)document.exitPointerLock();
@@ -3401,91 +3406,10 @@ if($("chatSend")){
 }
 
 
-// GamerDAC identity is required for every playable mode, homes, and the community forum.
-let currentGamerDACAccount=null;
-let accountStateReady=false;
-function requireGamerDACAccount(action="continue"){
-  if(currentGamerDACAccount)return true;
-  setAccountStatus(`A GamerDAC account is required to ${action}. Log in or create your free account above.`,"error");
-  const panel=$("accountPanel");
-  panel?.scrollIntoView({behavior:"smooth",block:"center"});
-  $("accountUsername")?.focus({preventScroll:true});
-  return false;
-}
-
-// Account panel uses server-issued HttpOnly sessions; credentials never enter localStorage.
-function setAccountStatus(message,type=""){
-  const status=$("accountStatus");if(!status)return;
-  status.textContent=message;status.classList.toggle("error",type==="error");status.classList.toggle("success",type==="success");
-}
-function renderAccountState(account){
-  currentGamerDACAccount=account||null;
-  const signedIn=!!account;
-  $("accountSignedOut")?.classList.toggle("hidden",signedIn);
-  $("accountSignedIn")?.classList.toggle("hidden",!signedIn);
-  if(signedIn){
-    $("accountUsernameLabel").textContent=account.username;
-    const callsign=$("callsign");
-    if(callsign&&(!callsign.value.trim()||callsign.value.trim().toUpperCase()==="PLAYER"))callsign.value=account.username.toUpperCase().slice(0,14);
-    setAccountStatus("Account session active on this device.","success");
-  }
-}
-async function accountApi(path,body){
-  const response=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined,credentials:"same-origin",cache:"no-store"});
-  let result={};try{result=await response.json();}catch{}
-  if(!response.ok)throw new Error(result.error||`Account request failed (${response.status}).`);
-  return result;
-}
-async function refreshAccountState(){
-  const panel=$("accountPanel");if(!panel)return;
-  if(location.protocol==="file:"){
-    renderAccountState(null);accountStateReady=true;
-    ["accountUsername","accountPassword","accountLoginBtn","accountRegisterBtn"].forEach(id=>{const control=$(id);if(control)control.disabled=true;});
-    setAccountStatus("GamerDAC sign-in requires the hosted NEONARENA server. Standalone play is disabled because accounts are required.","error");
-    return;
-  }
-  try{
-    const result=await accountApi("/api/auth/me");
-    renderAccountState(result.account||null);
-    if(!result.authenticated)setAccountStatus("Sign in or create a GamerDAC account to play, build a home, and use the forum.");
-  }catch(error){
-    renderAccountState(null);
-    setAccountStatus(error.message.includes("not configured")?"Account database is not connected yet. Finish the Render database setup.":error.message,"error");
-  }finally{accountStateReady=true;}
-}
-async function submitAccountAction(action){
-  const username=$("accountUsername")?.value.trim()||"";
-  const password=$("accountPassword")?.value||"";
-  if(!username||!password){setAccountStatus("Enter your username and password.","error");return;}
-  const buttons=[$("accountLoginBtn"),$("accountRegisterBtn")].filter(Boolean);
-  buttons.forEach(button=>button.disabled=true);
-  setAccountStatus(action==="register"?"Creating your GamerDAC account…":"Signing in…");
-  try{
-    const result=await accountApi(`/api/auth/${action}`,{username,password});
-    $("accountPassword").value="";
-    renderAccountState(result.account);
-    setAccountStatus(action==="register"?"Account created. Welcome to NEONARENA!":"Welcome back to NEONARENA!","success");
-  }catch(error){setAccountStatus(error.message,"error");}
-  finally{buttons.forEach(button=>button.disabled=false);}
-}
-function initAccountPanel(){
-  if(!$("accountPanel"))return;
-  $("accountLoginBtn")?.addEventListener("click",()=>submitAccountAction("login"));
-  $("accountRegisterBtn")?.addEventListener("click",()=>submitAccountAction("register"));
-  $("accountLogoutBtn")?.addEventListener("click",async()=>{
-    const button=$("accountLogoutBtn");if(button)button.disabled=true;
-    try{await accountApi("/api/auth/logout",{});renderAccountState(null);if(running)stop();closeMyHome();$("communityForumOverlay")?.classList.add("hidden");$("accountPassword").value="";setAccountStatus("You are signed out. Log in again to play.","success");}
-    catch(error){setAccountStatus(error.message,"error");}
-    finally{if(button)button.disabled=false;}
-  });
-  ["accountUsername","accountPassword"].forEach(id=>$(id)?.addEventListener("keydown",event=>{
-    if(event.key==="Enter"){event.preventDefault();submitAccountAction("login");}
-  }));
-  refreshAccountState();
-}
-
-initAccountPanel();
-
+// Guest mode: no registration, login, or database is required.
+let currentGamerDACAccount={id:null,username:"GUEST"};
+let accountStateReady=true;
+function requireGamerDACAccount(){return true;}
 
 // Persistent player-to-player forum.
 let activeForumThreadId=null;
@@ -3510,7 +3434,6 @@ function setForumStatus(message,error=false){
   node.textContent=message;node.classList.toggle("error",error);
 }
 function openCommunityForum(){
-  if(!requireGamerDACAccount("use the community forum"))return;
   $("communityForumOverlay")?.classList.remove("hidden");
   $("forumThreadDetail")?.classList.add("hidden");
   $("forumComposer")?.classList.add("hidden");
@@ -3564,7 +3487,7 @@ async function openForumThread(id){
 async function reportForumContent(kind,id){
   const reason=prompt("Why are you reporting this content?");
   if(!reason)return;
-  try{await forumRequest(`/api/forum/${kind}/${id}/report`,{reason});setForumStatus("Report sent to the moderation queue.");}
+  try{await forumRequest(`/api/forum/${kind}/${id}/report`,{reason,username:$("callsign")?.value||"GUEST"});setForumStatus("Report sent to the moderation queue.");}
   catch(error){setForumStatus(error.message,true);}
 }
 function initCommunityForum(){
@@ -3583,7 +3506,7 @@ function initCommunityForum(){
   $("forumPublishBtn")?.addEventListener("click",async()=>{
     const button=$("forumPublishBtn");button.disabled=true;
     try{
-      const result=await forumRequest("/api/forum/threads",{category:$("forumNewCategory").value,title:$("forumNewTitle").value,body:$("forumNewBody").value});
+      const result=await forumRequest("/api/forum/threads",{category:$("forumNewCategory").value,title:$("forumNewTitle").value,body:$("forumNewBody").value,username:$("callsign")?.value||"GUEST"});
       $("forumNewTitle").value="";$("forumNewBody").value="";$("forumComposer").classList.add("hidden");
       await loadForumThreads();await openForumThread(result.id);
     }catch(error){setForumStatus(error.message,true);}
@@ -3593,7 +3516,7 @@ function initCommunityForum(){
     const button=$("forumReplySendBtn"),body=$("forumReplyInput").value.trim();
     if(!activeForumThreadId||!body)return;
     button.disabled=true;
-    try{$("forumReplyInput").value="";await forumRequest(`/api/forum/threads/${activeForumThreadId}/replies`,{body});await openForumThread(activeForumThreadId);}
+    try{$("forumReplyInput").value="";await forumRequest(`/api/forum/threads/${activeForumThreadId}/replies`,{body,username:$("callsign")?.value||"GUEST"});await openForumThread(activeForumThreadId);}
     catch(error){setForumStatus(error.message,true);}
     finally{button.disabled=false;}
   });

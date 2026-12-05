@@ -388,325 +388,48 @@ function sanitizeArena(value) {
 }
 
 
-// Persistent player accounts. Production uses Render Postgres; never store passwords in plaintext.
-const { Pool } = require("pg");
-const authPool = process.env.DATABASE_URL ? new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false },
-  max: 5,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000
-}) : null;
-const AUTH_IP_HASH_SECRET = process.env.AUTH_IP_HASH_SECRET || (process.env.NODE_ENV === "production" ? "" : "neonarena-local-development-ip-secret");
-const AUTH_SESSION_COOKIE = "neonarena_session";
-const AUTH_SESSION_DAYS = 30;
-const scryptAsync = (password, salt) => new Promise((resolve,reject) => crypto.scrypt(password,salt,64,(err,key)=>err?reject(err):resolve(key)));
-let authDbReady = false;
-
-async function initAuthDatabase(){
-  if(!authPool) return;
-  await authPool.query(`
-    CREATE TABLE IF NOT EXISTS neonarena_accounts (
-      id BIGSERIAL PRIMARY KEY,
-      username TEXT NOT NULL,
-      username_key TEXT NOT NULL UNIQUE,
-      password_salt TEXT NOT NULL,
-      password_hash TEXT NOT NULL,
-      registration_ip_hash TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS neonarena_accounts_ip_idx ON neonarena_accounts(registration_ip_hash);
-    CREATE TABLE IF NOT EXISTS neonarena_sessions (
-      token_hash TEXT PRIMARY KEY,
-      account_id BIGINT NOT NULL REFERENCES neonarena_accounts(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      expires_at TIMESTAMPTZ NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS neonarena_sessions_expiry_idx ON neonarena_sessions(expires_at);
-    CREATE TABLE IF NOT EXISTS neonarena_login_attempts (
-      ip_hash TEXT PRIMARY KEY,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE TABLE IF NOT EXISTS neonarena_ip_reputation (
-      ip_hash TEXT PRIMARY KEY,
-      is_vpn BOOLEAN NOT NULL DEFAULT FALSE,
-      is_proxy BOOLEAN NOT NULL DEFAULT FALSE,
-      provider_type TEXT NOT NULL DEFAULT '',
-      checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE TABLE IF NOT EXISTS neonarena_forum_threads (
-      id BIGSERIAL PRIMARY KEY,
-      account_id BIGINT NOT NULL REFERENCES neonarena_accounts(id) ON DELETE CASCADE,
-      username TEXT NOT NULL,
-      category TEXT NOT NULL,
-      title TEXT NOT NULL,
-      body TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS neonarena_forum_threads_created_idx ON neonarena_forum_threads(created_at DESC);
-    CREATE TABLE IF NOT EXISTS neonarena_forum_replies (
-      id BIGSERIAL PRIMARY KEY,
-      thread_id BIGINT NOT NULL REFERENCES neonarena_forum_threads(id) ON DELETE CASCADE,
-      account_id BIGINT NOT NULL REFERENCES neonarena_accounts(id) ON DELETE CASCADE,
-      username TEXT NOT NULL,
-      body TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS neonarena_forum_replies_thread_idx ON neonarena_forum_replies(thread_id,created_at);
-    CREATE TABLE IF NOT EXISTS neonarena_forum_reports (
-      id BIGSERIAL PRIMARY KEY,
-      reporter_account_id BIGINT NOT NULL REFERENCES neonarena_accounts(id) ON DELETE CASCADE,
-      thread_id BIGINT REFERENCES neonarena_forum_threads(id) ON DELETE CASCADE,
-      reply_id BIGINT REFERENCES neonarena_forum_replies(id) ON DELETE CASCADE,
-      reason TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
-  await authPool.query("DELETE FROM neonarena_sessions WHERE expires_at < NOW()");
-  authDbReady = true;
-}
-
-function requestClientIp(req){
-  const cf = String(req.headers["cf-connecting-ip"] || "").trim();
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const candidate = cf || forwarded || req.socket?.remoteAddress || "";
-  // Normalize IPv4-mapped IPv6 and reject malformed header content.
-  const ip = candidate.replace(/^::ffff:/i,"");
-  if (!net.isIP(ip)) return "";
-  return ip;
-}
-function hashRegistrationIp(ip){
-  return crypto.createHmac("sha256",AUTH_IP_HASH_SECRET).update(ip).digest("hex");
-}
-function parseCookies(req){
-  const out={};
-  for(const part of String(req.headers.cookie||"").split(";")){
-    const i=part.indexOf("=");if(i<0)continue;
-    const key=part.slice(0,i).trim();
-    try{out[key]=decodeURIComponent(part.slice(i+1).trim());}catch{}
-  }
-  return out;
-}
-function setSessionCookie(res,token,req){
-  const secure = process.env.NODE_ENV==="production" || req.headers["x-forwarded-proto"]==="https";
-  res.setHeader("Set-Cookie",`${AUTH_SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${AUTH_SESSION_DAYS*86400}${secure?"; Secure":""}`);
-}
-function clearSessionCookie(res,req){
-  const secure = process.env.NODE_ENV==="production" || req.headers["x-forwarded-proto"]==="https";
-  res.setHeader("Set-Cookie",`${AUTH_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure?"; Secure":""}`);
-}
-function authUnavailable(res){
-  return json(res,503,{error:"Account services are not configured yet. Add the Render Postgres database and deploy again."});
-}
-async function currentAccount(req){
-  const token=parseCookies(req)[AUTH_SESSION_COOKIE];
-  if(!token||!authPool)return null;
-  const tokenHash=crypto.createHash("sha256").update(token).digest("hex");
-  const result=await authPool.query(
-    `SELECT a.id,a.username,a.created_at FROM neonarena_sessions s
-     JOIN neonarena_accounts a ON a.id=s.account_id
-     WHERE s.token_hash=$1 AND s.expires_at>NOW()`,[tokenHash]);
-  return result.rows[0]||null;
-}
-async function createAuthSession(client,accountId){
-  const token=crypto.randomBytes(32).toString("base64url");
-  const tokenHash=crypto.createHash("sha256").update(token).digest("hex");
-  await client.query(
-    "INSERT INTO neonarena_sessions(token_hash,account_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",
-    [tokenHash,accountId]);
-  return token;
-}
-
-const vpnLookupCache = new Map();
-async function checkVpnOrProxy(ip,ipHash){
-  // Cache in Postgres for seven days to conserve provider lookups.
-  const cached=await authPool.query(
-    "SELECT is_vpn,is_proxy,provider_type FROM neonarena_ip_reputation WHERE ip_hash=$1 AND checked_at>NOW()-INTERVAL '7 days'",
-    [ipHash]);
-  if(cached.rows[0])return cached.rows[0];
-  const apiKey=String(process.env.PROXYCHECK_API_KEY||"").trim();
-  const endpoint=new URL(`https://proxycheck.io/v2/${encodeURIComponent(ip)}`);
-  endpoint.searchParams.set("vpn","1");
-  endpoint.searchParams.set("risk","1");
-  endpoint.searchParams.set("days","7");
-  if(apiKey)endpoint.searchParams.set("key",apiKey);
-  const response=await fetch(endpoint,{headers:{"User-Agent":"NEONARENA-by-GamerDAC/1.9.65"},signal:AbortSignal.timeout(6000)});
-  if(!response.ok)throw new Error("VPN reputation service is temporarily unavailable.");
-  const data=await response.json();
-  if(data.status!=="ok"||!data[ip])throw new Error("VPN reputation could not be verified. Please try again later.");
-  const record=data[ip];
-  const type=String(record.type||"").toUpperCase();
-  const isVpn=type==="VPN"||type==="TOR";
-  const isProxy=String(record.proxy||"").toLowerCase()==="yes" && !isVpn;
-  await authPool.query(
-    `INSERT INTO neonarena_ip_reputation(ip_hash,is_vpn,is_proxy,provider_type,checked_at)
-     VALUES($1,$2,$3,$4,NOW())
-     ON CONFLICT(ip_hash) DO UPDATE SET is_vpn=EXCLUDED.is_vpn,is_proxy=EXCLUDED.is_proxy,provider_type=EXCLUDED.provider_type,checked_at=NOW()`,
-    [ipHash,isVpn,isProxy,type]);
-  return {is_vpn:isVpn,is_proxy:isProxy,provider_type:type};
-}
 function cleanForumText(value,max){
   return String(value||"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").trim().slice(0,max);
 }
-async function requireForumAccount(req,res){
-  const account=await currentAccount(req);
-  if(!account){json(res,401,{error:"Please log in to post in the community forum."});return null;}
-  return account;
-}
+const guestForumThreads=[];
+const guestForumReports=[];
+let guestForumNextId=1;
 async function handleForum(req,res,route,url){
-  if(!authPool||!authDbReady)return authUnavailable(res);
-  const signedInAccount=await currentAccount(req);
-  if(!signedInAccount)return json(res,401,{error:"A GamerDAC account is required to view and use the community forum. Please log in."});
+  const displayName=value=>cleanForumText(value,16).replace(/[^a-z0-9 _-]/gi,"").trim().slice(0,16)||"GUEST";
   if(req.method==="GET"&&route==="/api/forum/threads"){
     const category=cleanForumText(url.searchParams.get("category"),24);
-    const values=[];let where="";
-    if(category&&category!=="ALL"){values.push(category);where="WHERE t.category=$1";}
-    const result=await authPool.query(
-      `SELECT t.id,t.username,t.category,t.title,t.body,t.created_at,
-       COUNT(r.id)::int AS reply_count
-       FROM neonarena_forum_threads t LEFT JOIN neonarena_forum_replies r ON r.thread_id=t.id
-       ${where} GROUP BY t.id ORDER BY t.created_at DESC LIMIT 60`,values);
-    return json(res,200,{threads:result.rows});
+    const threads=guestForumThreads.filter(t=>!category||category==="ALL"||t.category===category).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,60).map(t=>({id:t.id,username:t.username,category:t.category,title:t.title,body:t.body,created_at:t.created_at,reply_count:t.replies.length}));
+    return json(res,200,{threads});
   }
   if(req.method==="GET"&&route==="/api/forum/thread"){
-    const id=Number(url.searchParams.get("id"));
-    if(!Number.isSafeInteger(id)||id<1)return json(res,400,{error:"Invalid discussion."});
-    const thread=await authPool.query("SELECT id,username,category,title,body,created_at FROM neonarena_forum_threads WHERE id=$1",[id]);
-    if(!thread.rows[0])return json(res,404,{error:"Discussion not found."});
-    const replies=await authPool.query("SELECT id,username,body,created_at FROM neonarena_forum_replies WHERE thread_id=$1 ORDER BY created_at ASC LIMIT 200",[id]);
-    return json(res,200,{thread:thread.rows[0],replies:replies.rows});
+    const id=Number(url.searchParams.get("id")),thread=guestForumThreads.find(t=>t.id===id);
+    if(!thread)return json(res,404,{error:"Discussion not found."});
+    const {replies,...publicThread}=thread;return json(res,200,{thread:publicThread,replies});
   }
   if(req.method==="POST"&&route==="/api/forum/threads"){
-    const account=await requireForumAccount(req,res);if(!account)return;
-    const body=await readJsonBody(req,8000);
-    const title=cleanForumText(body.title,90),content=cleanForumText(body.body,3000);
+    const body=await readJsonBody(req,8000),title=cleanForumText(body.title,90),content=cleanForumText(body.body,3000);
     const categories=new Set(["GENERAL","LOOKING FOR PLAYERS","BUG REPORTS","IDEAS & FEEDBACK","SHOWCASE"]);
     const category=categories.has(String(body.category||"").toUpperCase())?String(body.category).toUpperCase():"GENERAL";
     if(title.length<4||content.length<10)return json(res,400,{error:"Add a title (at least 4 characters) and a message (at least 10 characters)."});
-    const recent=await authPool.query("SELECT COUNT(*)::int AS n FROM neonarena_forum_threads WHERE account_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[account.id]);
-    if(recent.rows[0].n>=5)return json(res,429,{error:"You can start up to 5 discussions per hour."});
-    const result=await authPool.query(
-      "INSERT INTO neonarena_forum_threads(account_id,username,category,title,body) VALUES($1,$2,$3,$4,$5) RETURNING id,created_at",
-      [account.id,account.username,category,title,content]);
-    return json(res,201,{ok:true,id:result.rows[0].id,createdAt:result.rows[0].created_at});
+    const username=displayName(body.username),now=Date.now();
+    if(guestForumThreads.filter(t=>t.username===username&&now-new Date(t.created_at).getTime()<3600000).length>=5)return json(res,429,{error:"You can start up to 5 discussions per hour with this callsign."});
+    const thread={id:guestForumNextId++,username,category,title,body:content,created_at:new Date(now).toISOString(),replies:[]};guestForumThreads.unshift(thread);if(guestForumThreads.length>200)guestForumThreads.pop();
+    return json(res,201,{ok:true,id:thread.id,createdAt:thread.created_at});
   }
   const replyMatch=route.match(/^\/api\/forum\/threads\/(\d+)\/replies$/);
   if(req.method==="POST"&&replyMatch){
-    const account=await requireForumAccount(req,res);if(!account)return;
-    const threadId=Number(replyMatch[1]);
-    const content=cleanForumText((await readJsonBody(req,5000)).body,1500);
-    if(content.length<2)return json(res,400,{error:"Write a little more before posting."});
-    const thread=await authPool.query("SELECT id FROM neonarena_forum_threads WHERE id=$1",[threadId]);
-    if(!thread.rows[0])return json(res,404,{error:"Discussion not found."});
-    const recent=await authPool.query("SELECT COUNT(*)::int AS n FROM neonarena_forum_replies WHERE account_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",[account.id]);
-    if(recent.rows[0].n>=20)return json(res,429,{error:"You can post up to 20 replies per hour."});
-    const result=await authPool.query(
-      "INSERT INTO neonarena_forum_replies(thread_id,account_id,username,body) VALUES($1,$2,$3,$4) RETURNING id,created_at",
-      [threadId,account.id,account.username,content]);
-    await authPool.query("UPDATE neonarena_forum_threads SET updated_at=NOW() WHERE id=$1",[threadId]);
-    return json(res,201,{ok:true,id:result.rows[0].id,createdAt:result.rows[0].created_at});
+    const thread=guestForumThreads.find(t=>t.id===Number(replyMatch[1]));if(!thread)return json(res,404,{error:"Discussion not found."});
+    const body=await readJsonBody(req,5000),content=cleanForumText(body.body,1500);if(content.length<2)return json(res,400,{error:"Write a little more before posting."});
+    const username=displayName(body.username),now=Date.now();if(thread.replies.filter(r=>r.username===username&&now-new Date(r.created_at).getTime()<3600000).length>=20)return json(res,429,{error:"Reply limit reached. Try again later."});
+    const reply={id:guestForumNextId++,username,body:content,created_at:new Date(now).toISOString()};thread.replies.push(reply);thread.updated_at=reply.created_at;return json(res,201,{ok:true,id:reply.id,createdAt:reply.created_at});
   }
-  const reportMatch=route.match(/^\/api\/forum\/(?:threads|replies)\/(\d+)\/report$/);
+  const reportMatch=route.match(/^\/api\/forum\/(threads|replies)\/(\d+)\/report$/);
   if(req.method==="POST"&&reportMatch){
-    const account=await requireForumAccount(req,res);if(!account)return;
-    const targetId=Number(reportMatch[1]);
-    const isReply=route.includes("/replies/");
-    const body=await readJsonBody(req,2000);
-    const reason=cleanForumText(body.reason,300);
-    if(reason.length<3)return json(res,400,{error:"Please describe the issue briefly."});
-    if(isReply){
-      const target=await authPool.query("SELECT id FROM neonarena_forum_replies WHERE id=$1",[targetId]);
-      if(!target.rows[0])return json(res,404,{error:"Reply not found."});
-    }else{
-      const target=await authPool.query("SELECT id FROM neonarena_forum_threads WHERE id=$1",[targetId]);
-      if(!target.rows[0])return json(res,404,{error:"Discussion not found."});
-    }
-    await authPool.query(
-      "INSERT INTO neonarena_forum_reports(reporter_account_id,thread_id,reply_id,reason) VALUES($1,$2,$3,$4)",
-      [account.id,isReply?null:targetId,isReply?targetId:null,reason]);
+    const body=await readJsonBody(req,2000),reason=cleanForumText(body.reason,300);if(reason.length<3)return json(res,400,{error:"Please describe the issue briefly."});
+    guestForumReports.push({kind:reportMatch[1],id:Number(reportMatch[2]),reason,username:displayName(body.username),created_at:new Date().toISOString()});
     return json(res,201,{ok:true,message:"Report sent to the moderation queue."});
   }
   return json(res,404,{error:"Forum endpoint not found."});
-}
-
-async function handleAuth(req,res,route){
-  if(!authPool||!authDbReady||!AUTH_IP_HASH_SECRET)return authUnavailable(res);
-  if(route==="/api/auth/me"&&req.method==="GET"){
-    const account=await currentAccount(req);
-    return json(res,200,{authenticated:!!account,account:account?{id:String(account.id),username:account.username,createdAt:account.created_at}:null});
-  }
-  if(route==="/api/auth/logout"&&req.method==="POST"){
-    const token=parseCookies(req)[AUTH_SESSION_COOKIE];
-    if(token)await authPool.query("DELETE FROM neonarena_sessions WHERE token_hash=$1",[crypto.createHash("sha256").update(token).digest("hex")]);
-    clearSessionCookie(res,req);
-    return json(res,200,{ok:true});
-  }
-  if((route==="/api/auth/register"||route==="/api/auth/login")&&req.method==="POST"){
-    const body=await readJsonBody(req,5000);
-    const username=String(body.username||"").trim();
-    const usernameKey=username.toLowerCase();
-    const password=String(body.password||"");
-    if(!/^[a-zA-Z0-9_]{3,16}$/.test(username))return json(res,400,{error:"Username must be 3–16 characters using letters, numbers, or underscores."});
-    if(password.length<10||password.length>128)return json(res,400,{error:"Password must be between 10 and 128 characters."});
-    const ip=requestClientIp(req);
-    if(!ip)return json(res,400,{error:"Could not verify your network address. Please try again."});
-    const ipHash=hashRegistrationIp(ip);
-    if(route==="/api/auth/register"||route==="/api/auth/login"){
-      let reputation;
-      try{reputation=await checkVpnOrProxy(ip,ipHash);}
-      catch(error){return json(res,503,{error:"We couldn't verify this network right now. Please try again in a few minutes."});}
-      if(reputation.is_vpn||reputation.is_proxy||reputation.provider_type==="TOR")return json(res,403,{error:"VPN, proxy, and Tor connections can't be used for NEONARENA accounts. Turn off your privacy relay or VPN and try again."});
-    }
-    if(route==="/api/auth/register"){
-      const client=await authPool.connect();
-      try{
-        await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[ipHash]);
-        const count=await client.query("SELECT COUNT(*)::int AS total FROM neonarena_accounts WHERE registration_ip_hash=$1",[ipHash]);
-        if(count.rows[0].total>=2){await client.query("ROLLBACK");return json(res,429,{error:"This network has reached its limit of 2 registered accounts."});}
-        const salt=crypto.randomBytes(16).toString("hex");
-        const derived=await scryptAsync(password,salt);
-        const inserted=await client.query(
-          "INSERT INTO neonarena_accounts(username,username_key,password_salt,password_hash,registration_ip_hash) VALUES($1,$2,$3,$4,$5) RETURNING id,username,created_at",
-          [username,usernameKey,salt,derived.toString("hex"),ipHash]);
-        const token=await createAuthSession(client,inserted.rows[0].id);
-        await client.query("COMMIT");
-        setSessionCookie(res,token,req);
-        return json(res,201,{ok:true,authenticated:true,account:{id:String(inserted.rows[0].id),username:inserted.rows[0].username,createdAt:inserted.rows[0].created_at}});
-      }catch(error){
-        await client.query("ROLLBACK").catch(()=>{});
-        if(error.code==="23505")return json(res,409,{error:"That username is already taken. Choose another."});
-        throw error;
-      }finally{client.release();}
-    }
-    // Persistent per-IP login throttling: 10 attempts per 15-minute window.
-    const attempt=await authPool.query(`
-      INSERT INTO neonarena_login_attempts(ip_hash,attempts,window_started_at) VALUES($1,1,NOW())
-      ON CONFLICT(ip_hash) DO UPDATE SET
-        attempts=CASE WHEN neonarena_login_attempts.window_started_at<NOW()-INTERVAL '15 minutes' THEN 1 ELSE neonarena_login_attempts.attempts+1 END,
-        window_started_at=CASE WHEN neonarena_login_attempts.window_started_at<NOW()-INTERVAL '15 minutes' THEN NOW() ELSE neonarena_login_attempts.window_started_at END
-      RETURNING attempts`,[ipHash]);
-    if(attempt.rows[0].attempts>10)return json(res,429,{error:"Too many login attempts. Please wait 15 minutes and try again."});
-    const found=await authPool.query("SELECT id,username,password_salt,password_hash,created_at FROM neonarena_accounts WHERE username_key=$1",[usernameKey]);
-    const account=found.rows[0];
-    const candidate=account?await scryptAsync(password,account.password_salt):await scryptAsync(password,"neonarena-invalid-user-salt");
-    const expected=account?Buffer.from(account.password_hash,"hex"):Buffer.alloc(64);
-    const valid=account&&expected.length===candidate.length&&crypto.timingSafeEqual(candidate,expected);
-    if(!valid)return json(res,401,{error:"Incorrect username or password."});
-    await authPool.query("DELETE FROM neonarena_login_attempts WHERE ip_hash=$1",[ipHash]);
-    const client=await authPool.connect();
-    try{
-      await client.query("BEGIN");
-      const token=await createAuthSession(client,account.id);
-      await client.query("COMMIT");
-      setSessionCookie(res,token,req);
-    }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
-    finally{client.release();}
-    return json(res,200,{ok:true,authenticated:true,account:{id:String(account.id),username:account.username,createdAt:account.created_at}});
-  }
-  return json(res,404,{error:"Account endpoint not found."});
 }
 
 const server = http.createServer((req, res) => {
@@ -715,10 +438,6 @@ const server = http.createServer((req, res) => {
   catch { res.writeHead(400); return res.end("Bad request"); }
 
   if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena" });
-  if (clean.startsWith("/api/auth/")) return void handleAuth(req,res,clean).catch(error=>{
-    console.error("Account API error:",error.message);
-    if(!res.headersSent)json(res,500,{error:"Account service error. Please try again shortly."});
-  });
   if (clean.startsWith("/api/forum/")) return void handleForum(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{
     console.error("Forum API error:",error.message);
     if(!res.headersSent)json(res,500,{error:"Community forum error. Please try again shortly."});
@@ -740,27 +459,22 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === "POST" && clean === "/api/homes/publish") {
     return void (async()=>{
-      const account=await currentAccount(req);
-      if(!account)return json(res,401,{error:"A GamerDAC account is required to create and publish a home. Please log in."});
       const body=await readJsonBody(req);
-      const home=cleanHome(body);if(!home)return json(res,400,{error:"Invalid home data."});
-      // The server, not the browser, assigns ownership. One persistent home per account.
-      home.accountId=String(account.id);
-      home.ownerKey="gdac_"+crypto.createHash("sha256").update(String(account.id)).digest("hex").slice(0,40);
-      let existing=sharedHomes.find(h=>String(h.accountId||"")===String(account.id));
+      const home=cleanHome(body);if(!home)return json(res,400,{error:"Invalid home data. Refresh and try again."});
+      // Browser-generated owner key allows homes without registration.
+      home.accountId=null;
+      let existing=sharedHomes.find(h=>String(h.ownerKey||"")===String(home.ownerKey));
       if(existing){const keep={health:existing.health??100,lastMaintainedAt:existing.lastMaintainedAt||Date.now(),destroyed:!!existing.destroyed,raidCooldowns:existing.raidCooldowns||{},ratings:existing.ratings||[],voters:existing.voters||[],visits:existing.visits||0};Object.assign(existing,home,keep);if(existing.destroyed){existing.destroyed=false;existing.health=100;existing.lastMaintainedAt=Date.now();existing.decor=[];existing.interior=[];existing.upgrades=0;}}
       else{existing={id:crypto.randomUUID(),...home,health:100,lastMaintainedAt:Date.now(),destroyed:false,raidCooldowns:{},ratings:[],voters:[],visits:0};sharedHomes.push(existing);}
-      existing.updatedAt=Date.now();persistHomes();return json(res,200,{ok:true,id:existing.id,accountId:String(account.id)});
+      existing.updatedAt=Date.now();persistHomes();return json(res,200,{ok:true,id:existing.id,accountId:null});
     })().catch(err=>{if(!res.headersSent)json(res,err.message==="Request too large"?413:400,{error:err.message});});
   }
   const homeAction = clean.match(/^\/api\/homes\/([a-f0-9-]+)\/(visit|rate|raid|maintain)$/i);
   if (req.method === "POST" && homeAction) {
     return void (async()=>{
-      const account=homeAction[2]==="maintain"?await currentAccount(req):null;
-      if(homeAction[2]==="maintain"&&!account)return json(res,401,{error:"A GamerDAC account is required to maintain your home. Please log in."});
       const body=await readJsonBody(req,4000);
       const home=sharedHomes.find(h=>h.id===homeAction[1]);if(!home)return json(res,404,{error:"Home not found."});
-      if(homeAction[2]==="maintain"&&String(home.accountId||"")!==String(account.id))return json(res,403,{error:"Only the GamerDAC account that created this home can maintain it."});
+      if(homeAction[2]==="maintain"&&String(home.ownerKey||"")!==String(body?.ownerKey||""))return json(res,403,{error:"Only the browser that created this home can maintain it."});
       const voter=String(body?.voter||"").replace(/[^a-z0-9_-]/gi,"").slice(0,64);
       if(homeAction[2]==="raid"){
         const raider=String(body?.raiderKey||"").replace(/[^a-z0-9_-]/gi,"").slice(0,64);
@@ -925,6 +639,17 @@ function normalizeRoomCode(value) {
 function publicPlayer(player) {
   return { id: player.id, name: player.name, x: player.x, y: player.y, z: player.z, rot: player.rot, color: player.color };
 }
+function refreshRoomDisplayNames(roomCode) {
+  const roomPlayers=[...players.values()].filter(p=>p.roomCode===roomCode);
+  const groups=new Map();
+  for(const player of roomPlayers){const key=(player.requestedName||player.name).toLowerCase();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(player);}
+  const assigned={};
+  for(const group of groups.values()){
+    group.sort((a,b)=>a.joinedAt-b.joinedAt||a.id.localeCompare(b.id));
+    group.forEach((player,index)=>{player.name=group.length>1?`${player.requestedName}${index+1}`:player.requestedName;assigned[player.id]=player.name;});
+  }
+  broadcast({type:"name-update",names:assigned},null,roomCode);
+}
 function broadcast(payload, except = null, roomCode = null) {
   const data = JSON.stringify(payload);
   for (const client of wss.clients) {
@@ -944,10 +669,13 @@ wss.on("connection", (ws, req) => {
   }
 
   const id = crypto.randomBytes(5).toString("hex");
+  const initialName = names[Math.floor(Math.random() * names.length)];
   const player = {
     id,
     roomCode: requestedRoom,
-    name: names[Math.floor(Math.random() * names.length)],
+    name: initialName,
+    requestedName: initialName,
+    joinedAt: Date.now(),
     x: 0, y: 0, z: 0, rot: 0,
     color: Math.floor(Math.random() * 0xffffff)
   };
@@ -1001,7 +729,8 @@ wss.on("connection", (ws, req) => {
       if (now - ws.lastStateAt < 40) return; // cap client state updates to 25 Hz
       const elapsed = Math.max(0.04, Math.min(0.5, (now - (ws.lastAcceptedStateAt || now - 100)) / 1000));
       ws.lastStateAt = now;
-      current.name = safeName(msg.name || current.name);
+      const nextRequestedName=safeName(msg.name||current.requestedName||current.name);
+      if(nextRequestedName!==current.requestedName){current.requestedName=nextRequestedName;refreshRoomDisplayNames(requestedRoom);}
       if (Number.isFinite(msg.color)) current.color = Math.max(0, Math.min(0xffffff, Math.floor(msg.color)));
       if (typeof msg.skin === "string" && /^[a-z-]{1,16}$/.test(msg.skin)) current.skin = msg.skin;
       const rawX = Number.isFinite(msg.x) ? msg.x : current.x;
@@ -1126,15 +855,7 @@ wss.on("close", () => clearInterval(heartbeatTimer));
 server.requestTimeout = 0;
 server.headersTimeout = 60_000;
 
-(async()=>{
-  if(authPool){
-    try{await initAuthDatabase();console.log("NEONARENA account database is ready.");}
-    catch(error){console.error("Account database initialization failed:",error.message);}
-  }else{
-    console.warn("Account system disabled: DATABASE_URL is not configured.");
-  }
-  server.listen(PORT,"0.0.0.0",()=>{
-    console.log(`NEONARENA by GamerDAC is running at http://localhost:${PORT}`);
-    console.log(`Other devices on your LAN can use http://YOUR-COMPUTER-IP:${PORT}`);
-  });
-})();
+server.listen(PORT,"0.0.0.0",()=>{
+  console.log(`NEONARENA by GamerDAC is running at http://localhost:${PORT}`);
+  console.log(`Other devices on your LAN can use http://YOUR-COMPUTER-IP:${PORT}`);
+});

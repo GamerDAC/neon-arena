@@ -1,4 +1,4 @@
-# NEONARENA by GamerDAC v1.9.65 — Online FPS + Arena Studio
+# NEONARENA by GamerDAC v1.9.66 — Online FPS + Arena Studio
 
 NEONARENA by GamerDAC is a browser-based 3D first-person arena prototype with solo bot matches, room-code LAN/internet multiplayer, persistent XP progression, unlockable weapons, optional soundtrack playback, live in-game web search, public general-file discovery/downloads, shared LAN files, and a custom arena creator.
 
@@ -12,7 +12,7 @@ NEONARENA by GamerDAC is a browser-based 3D first-person arena prototype with so
 
 ### Hosted play is required
 
-GamerDAC accounts are mandatory for every match, including Play vs Bots, for creating/managing a home, and for all community forum access. Use the hosted Node.js server with its configured Postgres database. The standalone HTML remains available as a reference/offline shell, but gameplay and account-only features are intentionally blocked when opened directly with `file://` because it cannot verify a GamerDAC session.
+Guest play is enabled. No registration, login, PostgreSQL database, or account billing is required. Players choose a callsign; if multiple players in one room use the same callsign, the server assigns match display names such as `EPICGAMER1` and `EPICGAMER2`. Homes use a random browser owner key. The forum accepts guest callsigns and runs in server memory, so its posts reset whenever the free service restarts or redeploys.
 
 ### LAN server
 
@@ -24,9 +24,9 @@ GamerDAC accounts are mandatory for every match, including Play vs Bots, for cre
 6. Other players on the same network can open `http://HOST-LAN-IP:3000` (for example, `http://192.168.1.25:3000`).
 7. Allow Node.js through the host computer's firewall on private networks.
 
-After deployment and account sign-in, use **PLAY VS BOTS** for a bot match. For an online match, choose **CREATE ROOM** and share the room code with friends. They sign in to GamerDAC, enter the same room code, and choose **JOIN ROOM**. The server upgrades HTTPS to secure WebSocket (WSS) for multiplayer traffic. The same room code works across different networks; players do not need to share a Wi-Fi network.
+After deployment, use **PLAY VS BOTS** for a bot match. For an online match, choose **CREATE ROOM** and share the room code with friends. They enter the same room code and choose **JOIN ROOM**. No one needs to register or sign in. The server upgrades HTTPS to secure WebSocket (WSS) for multiplayer traffic. The same room code works across different networks; players do not need to share a Wi-Fi network.
 
-**Public hosting is required for cross-internet play and account verification.** The included `render.yaml` provisions a managed Node service and Postgres database. Create a new web service from this project in Render and deploy it. Account registration, login, forum access, and home publishing depend on the configured database. Room state is transient and is cleared after the last player leaves. Rooms support up to 12 players, and state messages are rate-limited. The public deployment blueprint disables anonymous file uploads.
+**Public hosting is required for cross-internet play.** The included `render.yaml` provisions only a free Node web service, with no managed database. Create a web service from this project in Render and deploy it. Rooms support up to 12 players, and state messages are rate-limited. Homes and the guest forum use server memory/disk storage without a database; Render free instances have ephemeral storage, so shared homes and forum posts may reset after a restart or redeploy. The public deployment blueprint disables anonymous file uploads.
 
 ## Online multiplayer rooms
 
@@ -34,7 +34,7 @@ After deployment and account sign-in, use **PLAY VS BOTS** for a bot match. For 
 - A public Node server is the relay. HTTPS pages use WSS automatically; the same server address can serve the game and host multiplayer rooms.
 - Up to 12 players can occupy one room. If a room is full, the server rejects the next connection.
 - Public server hosting is not automatic. Deploy the project using the included `render.yaml` blueprint, then paste the service's HTTPS URL into the game. Keep this relay at one server instance: room state is held in memory and is not shared between scaled instances. Review the hosting plan for availability and traffic limits before inviting players.
-- GamerDAC account sessions and forum data are stored in Postgres. The room relay keeps room and player state in memory, so deploy one instance rather than scaling horizontally. The included public blueprint disables anonymous file uploads.
+- No account database is used. The room relay keeps room and player state in memory, so deploy one instance rather than scaling horizontally. The included public blueprint disables anonymous file uploads.
 
 ## Controls
 
@@ -124,7 +124,7 @@ The Wikimedia search intentionally filters out files without an identifiable fre
 
 LAN mode synchronizes player positions, simple hit/tag events, the active arena layout, shared-file notifications, and opt-in shared-music status. It is still a prototype: movement is not server-authoritative, and there is no matchmaking, anti-cheat, persistent stats, or lag compensation. Bot skirmishes are local to each browser.
 
-The menu and armory use independent, touch-friendly scrolling areas so long panels remain reachable on smaller screens. `public/standalone.html` is a reference/offline shell only; hosted gameplay is required so the server can verify GamerDAC accounts. Both the hosted version and standalone file load Three.js and JSZip from public CDNs; a fully air-gapped build would require placing local copies of those libraries in the project and updating the import map/script references.
+The menu and armory use independent, touch-friendly scrolling areas so long panels remain reachable on smaller screens. `public/standalone.html` can run local bot play directly in a browser. Online multiplayer and shared community features require the hosted server. Both the hosted version and standalone file load Three.js and JSZip from public CDNs; a fully air-gapped build would require placing local copies of those libraries in the project and updating the import map/script references.
 
 
 ### v1.9.3 multiplayer combat fix
@@ -182,7 +182,7 @@ Adds bot wall-jump behavior with a compact kick-off animation and spark effects,
 - Browse and visit player-created homes, with visit counters.
 - Rate other homes from 1 to 5 stars, once per browser profile; self-ratings are blocked.
 - Community homes persist on the multiplayer server in `shared/homes.json`.
-- Creating and publishing a home requires a signed-in GamerDAC account. The server assigns home ownership to the authenticated account, not a browser-supplied owner key.
+- Creating and publishing a home is available to guests. Home ownership is associated with a random browser key, not an account.
 
 
 ## v1.9.45
@@ -365,3 +365,13 @@ The game is branded as **NEONARENA by GamerDAC** throughout the player-facing in
 - Sign-out stops an active match so the session requirement cannot be bypassed by logging out mid-game.
 - Standalone `file://` mode clearly explains that hosted account verification is required and disables play/login controls.
 - Redesigned **JOIN DEFAULT LOBBY** as a large, full-width green main action.
+
+
+## v1.9.66 guest access and free hosting
+
+- Removed the GamerDAC account registration, login, logout, and mandatory account checks. All game modes, including bot matches, are available immediately.
+- Removed PostgreSQL from the runtime dependencies and removed the database resource and database environment variables from `render.yaml`.
+- Kept homes available without accounts by using a random per-browser owner key.
+- Kept the community forum available without accounts by using player callsigns. Forum content is held in memory and is not durable across server restarts.
+- Added room-authoritative duplicate callsign handling. When multiple players in a room choose the same callsign, all are assigned numbered names, such as `EPICGAMER1`, `EPICGAMER2`, and so on.
+- Render free hosting still has its own service limits and may spin down when idle. This version does not require a paid Postgres database.
