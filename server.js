@@ -637,7 +637,7 @@ function normalizeRoomCode(value) {
   return String(value || "LOBBY").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12) || "LOBBY";
 }
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, x: player.x, y: player.y, z: player.z, rot: player.rot, color: player.color };
+  return { id: player.id, name: player.name, x: player.x, y: player.y, z: player.z, rot: player.rot, color: player.color, sliding: !!player.sliding };
 }
 function refreshRoomDisplayNames(roomCode) {
   const roomPlayers=[...players.values()].filter(p=>p.roomCode===roomCode);
@@ -753,6 +753,7 @@ wss.on("connection", (ws, req) => {
       if (Math.abs(verticalStep) <= maxVertical) current.y = Math.max(0, Math.min(20, rawY));
       else ws.cheatStrikes = (ws.cheatStrikes || 0) + 1;
       current.rot = Number.isFinite(msg.rot) ? Math.max(-Math.PI * 32, Math.min(Math.PI * 32, msg.rot)) : current.rot;
+      current.sliding = msg.sliding === true;
       ws.lastAcceptedStateAt = now;
       if (ws.cheatStrikes >= 12) { ws.close(1008, "Movement validation failed. Reconnect and play fairly."); return; }
       broadcast({ type: "state", player: publicPlayer(current) }, ws, requestedRoom);

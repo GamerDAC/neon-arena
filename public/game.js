@@ -427,6 +427,7 @@ const UI_THEMES={
 };
 let activeTheme=(()=>{try{const t=localStorage.getItem("neonArenaTheme");return UI_THEMES[t]?t:"neon";}catch{return "neon";}})();
 let parkourCheckpointMeshes=[],parkourCheckpointData=[],parkourCheckpointIndex=0,parkourPreviousArena=null;
+let gripHeld=false;
 let socket=null, myId=null, remotes=new Map(), currentMusicByPlayer=new Map(), bots=[], shots=[], particles=[], lootItems=[], obstacles=[], itemSpawners=[], keys={}, jumpPressSerial=0, touchJumpBufferedUntil=0, yaw=0, pitch=0, playerTrailTimer=0, playerTrailHue=0, lastTrailPosition=null;
 let multiplayerConfig={serverUrl:"",roomCode:"LOBBY"};
 let paused=false, pauseSource=null, gameRaf=0, collectionStreak=0, collectionStreakUntil=0;
@@ -447,7 +448,7 @@ let worldMiningHeld=false,worldMineCooldown=0,worldBiomeLabel="PLAINS",worldSele
 let worldExpedition=(()=>{try{return {...{mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false},...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} }catch{return {mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false};}})();
 let worldTools=(()=>{try{return {...{axe:false,pickaxe:false,craftingTable:0},...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} }catch{return {axe:false,pickaxe:false,craftingTable:0};}})();
 let mobileModeEnabled=false, mobileLookPointer=null, mobileStickPointer=null, lastHudUpdate=0;
-const PLAYER_SPEED=8.5, ARENA=56, PLAYER_RADIUS=.48, PLAYER_JUMP_VELOCITY=10.6, PLAYER_JUMP_PAD_VELOCITY=15.8, PLAYER_GRAVITY=14, BOT_SPEED=5.8, BOT_JUMP_VELOCITY=12.2, BOT_GRAVITY=14, BOT_RESPAWN=3.2, BOT_RADIUS=.62, BOT_SEPARATION=1.34;
+const PLAYER_SPEED=9.35, ARENA=56, PLAYER_RADIUS=.48, PLAYER_JUMP_VELOCITY=10.6, PLAYER_JUMP_PAD_VELOCITY=15.8, PLAYER_GRAVITY=14, BOT_SPEED=5.8, BOT_JUMP_VELOCITY=12.2, BOT_GRAVITY=14, BOT_RESPAWN=3.2, BOT_RADIUS=.62, BOT_SEPARATION=1.34;
 const raycaster=new THREE.Raycaster();
 const mat=(color,emissive=0x000000,roughness=.48,metalness=.25)=>new THREE.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:.65});
 const concrete=0xaeb7c2, concreteDark=0x7d8998, concreteLight=0xd0d6dc;
@@ -614,6 +615,7 @@ function updateWalletUI(){
   if($("shopCoins"))$("shopCoins").textContent=coins.toLocaleString();if($("shopTokens"))$("shopTokens").textContent=tokens.toLocaleString();
   updateProgressUI();
 }
+
 function rewardRain(kind="coin",amount=48){
   const layer=$(kind==="token"?"tokenRainFX":"coinRainFX");if(!layer)return;
   const symbols=kind==="token"?["◆","✦","◇","✧"]:["¢","◉","✦","¢"];
@@ -1249,7 +1251,7 @@ function cloneDraftObjects(arena){
 }
 function updateActiveArenaLabel(){
   const label=$("activeArenaLabel");if(label)label.textContent=`ACTIVE ARENA · ${selectedArena.name}`;
-  const modeLabel=$("modeLabel");if(modeLabel&&running)modeLabel.textContent=`${mode==="bots"?"BOT SKIRMISH":"ONLINE FREE-FOR-ALL"} · ${selectedArena.name}`;
+  const modeLabel=$("modeLabel");if(modeLabel){modeLabel.style.display=running?"none":"";if(!running)modeLabel.textContent=`${mode==="bots"?"BOT SKIRMISH":"ONLINE FREE-FOR-ALL"} · ${selectedArena.name}`;}
 }
 function updateArenaStudioCount(){
   const total=editorDraftObstacles.length+editorDraftBotSpawners.length+editorDraftItemSpawners.length;
@@ -1973,7 +1975,7 @@ function initDeviceFormFactor(){
 }
 
 function setMobileMode(enabled){
-  if(!enabled){keys.ShiftLeft=false;$("touchSlide")?.classList.remove("is-held");}
+  if(!enabled){keys.ShiftLeft=false;gripHeld=false;$("touchGrip")?.classList.remove("is-held");$("touchSlide")?.classList.remove("is-held");}
   mobileModeEnabled=Boolean(enabled);document.body.classList.toggle("mobile-mode",mobileModeEnabled);
   if(mobileModeEnabled&&document.pointerLockElement)document.exitPointerLock();
   const labels=mobileModeEnabled?"EXIT MOBILE MODE":"MOBILE MODE";
@@ -2008,6 +2010,10 @@ function initMobileControls(){
   });
   ["pointerup","pointercancel","lostpointercapture"].forEach(type=>jumpButton?.addEventListener(type,releaseJump));
   jumpButton?.addEventListener("contextmenu",event=>event.preventDefault());
+  const gripButton=$("touchGrip");
+  const releaseGrip=()=>{gripHeld=false;gripButton?.classList.remove("is-held");};
+  gripButton?.addEventListener("pointerdown",event=>{event.preventDefault();event.stopPropagation();if(!running||paused)return;gripButton.setPointerCapture?.(event.pointerId);gripHeld=true;gripButton.classList.add("is-held");});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(type=>gripButton?.addEventListener(type,releaseGrip));
   const slideButton=$("touchSlide");
   const releaseSlide=()=>{keys.ShiftLeft=false;slideButton?.classList.remove("is-held");};
   slideButton?.addEventListener("pointerdown",event=>{event.preventDefault();if(!running||paused)return;slideButton.setPointerCapture?.(event.pointerId);keys.ShiftLeft=true;slideButton.classList.add("is-held");});
@@ -2174,7 +2180,7 @@ function connectLAN(){
 function renderSharedFilesFromRefresh(){
   if(!$("downloadsPanel").classList.contains("hidden"))refreshSharedFiles();
 }
-function sendState(){if(socket?.readyState===1&&player)socket.send(JSON.stringify({type:"state",name:requestedCallsign||$("callsign").value,color:currentSkin().color,skin:selectedSkinId,x:player.position.x,y:player.position.y,z:player.position.z,rot:yaw}));}
+function sendState(){if(socket?.readyState===1&&player){const sliding=performance.now()<(player.userData.slideUntil||0)&&isPlayerGrounded();socket.send(JSON.stringify({type:"state",name:requestedCallsign||$("callsign").value,color:currentSkin().color,skin:selectedSkinId,x:player.position.x,y:player.position.y,z:player.position.z,rot:yaw,sliding}));}}
 function makeCharacter(color=0xff4eaa,withOnlineGun=false){
   // Gameplay forward is -Z at zero yaw. Keep the network/physics root untouched,
   // and rotate only the visible rig so the chest, visor and weapon face forward.
@@ -2193,7 +2199,7 @@ function makeCharacter(color=0xff4eaa,withOnlineGun=false){
   const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.2),dark);pack.position.set(0,1.15,-.28);rig.add(pack);
   // Third-person online avatar carries a forward-facing visible weapon model.
   let onlineGun=null;if(withOnlineGun){onlineGun=new THREE.Group();const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.62),mat(0x26384b,0x54f6ff,.28,.72));gunBody.position.set(.39,1.12,.38);onlineGun.add(gunBody);const gunGrip=new THREE.Mesh(new THREE.BoxGeometry(.13,.25,.16),dark);gunGrip.position.set(.39,.94,.24);onlineGun.add(gunGrip);const gunGlow=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.18),glow);gunGlow.position.set(.39,1.12,.72);onlineGun.add(gunGlow);rig.add(onlineGun);}
-  return {group:g,limbs,torso,onlineGun};
+  return {group:g,rig,limbs,torso,onlineGun};
 }
 function makeNameplate(name){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");
@@ -2224,8 +2230,8 @@ function showRemoteChatBubble(remote,message){
   texture.needsUpdate=true;sprite.visible=true;
   bubble.timer=setTimeout(()=>{sprite.visible=false;bubble.timer=null;},4200);
 }
-function addRemote(p){if(!scene||p.id===myId||remotes.has(p.id))return;const c=makeCharacter(p.color||0xff4eaa,true);const plate=makeNameplate(p.name);const chatBubble=makeChatBubble();c.group.add(plate.sprite,chatBubble.sprite);scene.add(c.group);remotes.set(p.id,{...c,plate,chatBubble,name:p.name,speaking:false});updateRemote(p);}
-function updateRemote(p){const r=remotes.get(p.id);if(!r)return;r.group.position.set(p.x,Number.isFinite(p.y)?p.y:0,p.z);r.group.rotation.y=p.rot||0;if(r.name!==p.name){r.name=p.name;setNameplateSpeaking(r,r.speaking);}}
+function addRemote(p){if(!scene||p.id===myId||remotes.has(p.id))return;const c=makeCharacter(p.color||0xff4eaa,true);const plate=makeNameplate(p.name);const chatBubble=makeChatBubble();c.group.add(plate.sprite,chatBubble.sprite);scene.add(c.group);remotes.set(p.id,{...c,plate,chatBubble,name:p.name,speaking:false,lastNetPosition:null,lastNetAt:0,animPhase:0});updateRemote(p);}
+function updateRemote(p){const r=remotes.get(p.id);if(!r)return;const now=performance.now(),previous=r.lastNetPosition,elapsed=r.lastNetAt?Math.max(.04,(now-r.lastNetAt)/1000):.04;let speed=0;if(previous){speed=Math.hypot(p.x-previous.x,p.z-previous.z)/elapsed;}r.lastNetPosition={x:p.x,z:p.z};r.lastNetAt=now;r.group.position.set(p.x,Number.isFinite(p.y)?p.y:0,p.z);r.group.rotation.y=p.rot||0;const sliding=!!p.sliding;r.group.scale.y=THREE.MathUtils.lerp(r.group.scale.y,sliding?.76:1,sliding?.85:.55);r.torso.rotation.x=sliding?.38:0;if(sliding){r.limbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.72:.28;limb.rotation.z=i===0?-.28:i===2?.28:0;});}else if(speed>.55){r.animPhase+=Math.min(.12,elapsed)*Math.min(15,speed*.9);r.limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(r.animPhase+(i%2)*Math.PI)*.48;limb.rotation.z=i===0?-.12:i===2?.12:0;});}else{r.limbs.forEach(limb=>{limb.rotation.x=0;limb.rotation.z=0;});}if(r.name!==p.name){r.name=p.name;setNameplateSpeaking(r,r.speaking);}}
 function removeRemote(id){const r=remotes.get(id);if(r){if(r.chatBubble?.timer)clearTimeout(r.chatBubble.timer);scene.remove(r.group);r.plate?.texture?.dispose();r.plate?.sprite?.material?.dispose();r.chatBubble?.texture?.dispose();r.chatBubble?.sprite?.material?.dispose();remotes.delete(id);}}
 function addArenaBox(x,y,z,sx,sy,sz,material,kind="layout"){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
@@ -2839,7 +2845,7 @@ function respawn(){
   if(deathInProgress)return;deathInProgress=true;recordCareer("deaths");
   const penalty=Math.min(200,Math.max(0,Math.floor(coins*.10)));if(penalty){coins=Math.max(0,coins-penalty);saveWallet();updateWalletUI();}
   collectionStreak=0;collectionStreakUntil=0;updateComboHUD();score=Math.max(0,score-1);$("score").textContent=String(score).padStart(2,"0");
-  keys={};document.exitPointerLock?.();cameraShake=1.25;gunKick=0;sfx("boom");
+  keys={};gripHeld=false;if(player?.userData)player.userData.gripping=false;$("touchGrip")?.classList.remove("is-held");document.exitPointerLock?.();cameraShake=1.25;gunKick=0;sfx("boom");
   if(player){burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xff315f,42,7);burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0x9d78ff,22,4);}
   showDeathSequence(penalty,()=>{
     if(!running){deathInProgress=false;$("deathSequenceOverlay")?.classList.add("hidden");return;}
@@ -2877,6 +2883,27 @@ function update(dt){
   const moving=move.lengthSq()>0,grounded=isPlayerGrounded();
   if((keys.ShiftLeft||keys.ShiftRight)&&moving){stamina=Math.max(0,stamina-22*dt);}else stamina=Math.min(100,stamina+13*dt);if(stamina<=0&&(keys.ShiftLeft||keys.ShiftRight))player.userData.slideUntil=0;sanity=Math.max(0,Math.min(100,sanity+(grounded?1.6:-.15)*dt));if(sanity<25&&Math.random()<dt*.8){cameraShake=Math.max(cameraShake,.025);}
   if(grounded){player.userData.airSlideJumpsUsed=0;player.userData.doubleJumpStreak=0;}
+  // GRAPPLE GRIP: hold right mouse / mobile GRIP near a surface while facing it.
+  let gripActive=!!player.userData.gripping;
+  if(gripHeld&&!gripActive&&nowMs>(player.userData.gripLockoutUntil||0)){
+    const contact=findWallContact(player,PLAYER_RADIUS,1.85);
+    const facing=contact?forward.dot(contact.normal.clone().negate()):0;
+    if(contact&&contact.obstacle?.kind!=="boundary"&&facing>.48){
+      player.userData.gripping=true;player.userData.gripStartedAt=nowMs;player.userData.gripNormal=contact.normal.clone();player.userData.gripObstacle=contact.obstacle;player.userData.vy=0;gripActive=true;
+      wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,.9,0)),0x9d8cff);cameraShake=Math.max(cameraShake,.035);sfx("token");feed("GRIP LOCK · HOLD TO CLING · JUMP TO LAUNCH");awardXP(8,"GRIP CLIMB");
+    }
+  }
+  if(gripActive){
+    const elapsed=nowMs-(player.userData.gripStartedAt||nowMs);
+    const contact=findWallContact(player,PLAYER_RADIUS,1.85);
+    const facing=contact?forward.dot(contact.normal.clone().negate()):0;
+    if(!gripHeld){player.userData.gripping=false;player.userData.gripObstacle=null;gripActive=false;player.userData.vy=Math.min(0,player.userData.vy||0);}
+    else if(!contact||facing<.2||elapsed>2450){
+      player.userData.gripping=false;player.userData.gripObstacle=null;player.userData.gripLockoutUntil=nowMs+850;gripActive=false;
+      const normal=player.userData.gripNormal||new THREE.Vector3(0,0,1);player.position.addScaledVector(normal,.22);player.userData.vy=-2.8;
+      wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,.8,0)),0xffb347);cameraShake=Math.max(cameraShake,.13);feed(elapsed>2450?"GRIP SLIPPED · REGRAB OR JUMP!":"GRIP LOST · FIND ANOTHER EDGE");sfx("hurt");
+    }
+  }
   const slideHeld=!!(keys.ShiftLeft||keys.ShiftRight),slideActive=nowMs<(player.userData.slideUntil||0);
   if(slideHeld&&stamina>=12&&!slideActive&&nowMs>(player.userData.slideCooldown||0)){stamina=Math.max(0,stamina-12);
     const slideDir=moving?move.clone().normalize():new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
@@ -2888,10 +2915,10 @@ function update(dt){
   if(moving)move.normalize();else if(sliding)move.copy(player.userData.slideDir);
   const speedFactor=performance.now()<speedBoostUntil?speedBoostMultiplier:1;
   const slideAgeNow=nowMs-(player.userData.slideStartedAt||0);
-  const slideFactor=sliding?(grounded?1.72:1.38):1;
+  const slideFactor=sliding?(grounded?1.82:1.48):1;
   if(sliding){const remain=Math.max(0,(player.userData.slideUntil-nowMs)/760);player.userData.slideMomentum=Math.max(0,remain);}
   move.multiplyScalar(PLAYER_SPEED*speedFactor*slideFactor*dt);
-  moveWithCollision(player,move.x,move.z,PLAYER_RADIUS);
+  if(!player.userData.gripping)moveWithCollision(player,move.x,move.z,PLAYER_RADIUS);
   if(nowMs<(player.userData.slideJumpBoostUntil||0)){const boost=(player.userData.slideJumpBoost||0)*dt;const dir=player.userData.slideJumpDir||player.userData.slideDir;moveWithCollision(player,dir.x*boost,dir.z*boost,PLAYER_RADIUS);player.userData.slideJumpBoost=Math.max(0,(player.userData.slideJumpBoost||0)-dt*5.8);}
   else player.userData.slideJumpBoost=0;
   if(nowMs-(player.userData.lastVitalsUI||0)>180){player.userData.lastVitalsUI=nowMs;updateHealth();}
@@ -2966,8 +2993,12 @@ function update(dt){
     const contact=findWallContact(player,PLAYER_RADIUS,1.85);
     if(contact){player.userData.vy=PLAYER_JUMP_VELOCITY*.94;player.userData.wallJumpCooldown=nowMs+520;player.userData.wallJumpReady=false;player.position.addScaledVector(contact.normal,.34);wallJumpVisual=.34;cameraShake=Math.max(cameraShake,.12);wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,1,0)));sfx("jump");feed("WALL JUMP · KICK OFF!");}
   }
-  const playerOldY=player.position.y,playerNextY=playerOldY+(player.userData.vy||0)*dt-.5*PLAYER_GRAVITY*dt*dt;
-  player.userData.vy=(player.userData.vy||0)-PLAYER_GRAVITY*dt;
+  if(player.userData.gripping&&jumpInputActive&&freshJumpPress){
+    const normal=player.userData.gripNormal||new THREE.Vector3(0,0,1);player.userData.gripping=false;player.userData.gripObstacle=null;player.userData.gripLockoutUntil=nowMs+650;player.position.addScaledVector(normal,.48);player.userData.vy=PLAYER_JUMP_VELOCITY*1.18;player.userData.slideJumpDir=normal.clone();player.userData.slideJumpBoost=4.8;player.userData.slideJumpBoostUntil=nowMs+480;wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,.9,0)),0xffb347);cameraShake=Math.max(cameraShake,.16);sfx("jump");feed("GRIP LAUNCH · +MOMENTUM");awardXP(15,"GRIP LAUNCH");gripActive=false;
+  }
+  if(player.userData.gripping){player.userData.vy=0;}
+  const playerOldY=player.position.y,playerNextY=player.userData.gripping?player.position.y:player.position.y+(player.userData.vy||0)*dt-.5*PLAYER_GRAVITY*dt*dt;
+  if(!player.userData.gripping)player.userData.vy=(player.userData.vy||0)-PLAYER_GRAVITY*dt;
   let playerLandedY=0;
   if(player.userData.vy<=0){
     for(const o of obstacles){
@@ -2976,9 +3007,11 @@ function update(dt){
       if(playerOldY>=top-.06&&playerNextY<=top+.06&&obstacleContains(o,player.position.x,player.position.z,PLAYER_RADIUS)){playerLandedY=Math.max(playerLandedY,top);}
     }
   }
-  if(playerNextY<=playerLandedY){player.position.y=playerLandedY;player.userData.vy=0;}
-  else if(playerNextY<=0){player.position.y=0;player.userData.vy=0;}
-  else player.position.y=playerNextY;
+  if(!player.userData.gripping){
+    if(playerNextY<=playerLandedY){player.position.y=playerLandedY;player.userData.vy=0;}
+    else if(playerNextY<=0){player.position.y=0;player.userData.vy=0;}
+    else player.position.y=playerNextY;
+  }
   const nowSeconds=performance.now()*.001,bob=moving&&player.position.y===0?Math.sin(nowSeconds*11)*.025:0;
   cameraShake=Math.max(0,cameraShake-dt*3.35);gunKick=Math.max(0,gunKick-dt*1.8);
   const slideCrouch=(performance.now()<(player.userData.slideUntil||0)&&isPlayerGrounded())?1:0;
@@ -3146,7 +3179,8 @@ function update(dt){
       if(botNextY<=botLandedY){b.group.position.y=botLandedY;b.vy=0;}else if(botNextY<=0){b.group.position.y=0;b.vy=0;}else b.group.position.y=botNextY;
       resolveBotWallPenetration(b);
       keepBotUprightAndSupported(b);
-      b.group.lookAt(player.position.x,0,player.position.z);b.group.rotation.x=0;b.group.rotation.z=0;b.step+=dt*(d>2?10:4);
+      // The visible character rig faces local -Z (its model is rotated by PI), so use the inverse look-at yaw.
+      const faceX=player.position.x-b.group.position.x,faceZ=player.position.z-b.group.position.z;b.group.rotation.y=Math.atan2(-faceX,-faceZ);b.group.rotation.x=0;b.group.rotation.z=0;b.step+=dt*(d>2?10:4);
       const botSliding=nowMs<(b.slideUntil||0);
       b.limbs.forEach((limb,i)=>{limb.rotation.x=b.wallJumpAnim>0?(i<2?-.95:.7):(botSliding?(i<2?.9:-.18):Math.sin(b.step+(i%2)*Math.PI)*.48);});if(botSliding){b.torso.rotation.x=.22;}else if(b.wallJumpAnim>0){b.wallJumpAnim=Math.max(0,b.wallJumpAnim-dt);b.torso.rotation.x=-.18;}else b.torso.rotation.x=0;
       b.phase+=dt;if(!b.friendly&&d<1.75&&player.position.y>=1.95)b.phase=0;if(!b.friendly&&d<1.75&&player.position.y<1.95&&b.phase>1.15){b.phase=0;applyIncomingDamage(7);damageFlash();triggerCameraShake(.85);sfx("hurt");burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xb94c6e,4,1.25);}
@@ -3269,11 +3303,11 @@ function start(which,minigameId=null){
     for(const remote of remotes.values())scene?.remove(remote.group);remotes.clear();
     renderer.domElement.remove();renderer.dispose();renderer=null;scene=null;camera=null;player=null;
   }
-  mode=which;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=100;stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
+  mode=which;gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=100;stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
   $("menu").classList.add("hidden");$("gameUI").classList.remove("hidden");$("gameUI").style.zIndex="1";$("mobileControls").classList.toggle("hidden",!mobileModeEnabled);
   $("minigameEndOverlay").classList.add("hidden");$("minigameHUD").classList.toggle("hidden",!activeMinigame);$("worldMaterials")?.classList.toggle("hidden",which!=="world");
   const modeName=which==="bots"?"BOT SKIRMISH":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";
-  $("modeLabel").textContent=`${activeMinigame?MINIGAME_CONFIG[activeMinigame].title:modeName} · ${selectedArena.name}`;
+  $("modeLabel").textContent=`${activeMinigame?MINIGAME_CONFIG[activeMinigame].title:modeName} · ${selectedArena.name}`;$("modeLabel").style.display="none";
   $("pauseRoomInfo")?.classList.toggle("hidden",which!=="lan"&&which!=="world");
   if($("pauseRoomCode"))$("pauseRoomCode").textContent=(which==="lan"||which==="world")?(multiplayerConfig.roomCode||"LOBBY"):"";
   $("copyRoomInvitePauseBtn")?.classList.toggle("hidden",which!=="lan"&&which!=="world");
@@ -3292,7 +3326,7 @@ function start(which,minigameId=null){
   showFirstPlayTutorial();
   if($("hint"))$("hint").style.display="none";
 }
-function stop(){worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
+function stop(){gripHeld=false;$("touchGrip")?.classList.remove("is-held");worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
   running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;
   clearParkourCheckpoints();if(parkourPreviousArena){selectedArena=parkourPreviousArena;parkourPreviousArena=null;updateActiveArenaLabel();}
   $("minigameHUD").classList.add("hidden");$("minigameEndOverlay").classList.add("hidden");cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");
@@ -3374,14 +3408,14 @@ window.addEventListener("blur",pauseForFocusLoss);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForFocusLoss();});
 window.addEventListener("pagehide",pauseForFocusLoss);
 document.addEventListener("mousemove",e=>{if(document.pointerLockElement&&running){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=THREE.MathUtils.clamp(pitch,-1.35,1.35);}});
-document.addEventListener("mousedown",event=>{if(!running||paused||mobileModeEnabled||event.target?.closest?.("button")||event.target?.closest?.("#shopOverlay"))return;if(mode==="world"){
+document.addEventListener("mousedown",event=>{if(!running||paused||mobileModeEnabled||event.target?.closest?.("button")||event.target?.closest?.("#shopOverlay"))return;if(event.button===2&&mode!=="world"){event.preventDefault();gripHeld=true;return;}if(mode==="world"){
   if(event.button===0){event.preventDefault();worldMiningHeld=true;if(!document.pointerLockElement)renderer?.domElement.requestPointerLock?.();return;}
   if(event.button===2){event.preventDefault();worldMineOrBuild(true);return;}
   return;
  }if(event.button!==0)return;if(!document.pointerLockElement){renderer?.domElement.requestPointerLock?.();return;}fire();});
-document.addEventListener("mouseup",event=>{if(event.button===0)worldMiningHeld=false;});
-document.addEventListener("contextmenu",event=>{if(running&&mode==="world")event.preventDefault();});
-window.addEventListener("blur",()=>{worldMiningHeld=false;});
+document.addEventListener("mouseup",event=>{if(event.button===0)worldMiningHeld=false;if(event.button===2)gripHeld=false;});
+document.addEventListener("contextmenu",event=>{if(running)event.preventDefault();});
+window.addEventListener("blur",()=>{worldMiningHeld=false;gripHeld=false;$("touchGrip")?.classList.remove("is-held");});
 document.addEventListener("pointerlockchange",()=>{
   if($("hint"))$("hint").style.display="none";
   // On desktop, losing pointer lock while actively playing should pause rather

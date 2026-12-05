@@ -234,6 +234,8 @@ button:active{transform:translateY(1px)}
 .move-pad small{position:absolute;bottom:9px;color:#9bd3e1;font:700 7px Orbitron;letter-spacing:1px}
 .touch-actions{position:absolute;right:24px;bottom:36px;display:flex;gap:10px;pointer-events:auto}
 .touch-actions button{min-width:66px;height:66px;border-radius:50%;padding:8px;background:#0a2035dd;border:1px solid #72dce8;color:#e5fcff;font-size:9px;box-shadow:0 0 18px #54f6ff22;touch-action:none}
+.touch-actions #touchGrip{border-color:#9d8cff;color:#e2dcff;background:#211b46dd;box-shadow:0 0 18px #9d8cff33}
+.touch-actions #touchGrip:active,.touch-actions #touchGrip.is-held{background:#6650c9;color:#fff;box-shadow:0 0 24px #a78bfa99;transform:scale(.96)}
 .touch-actions #touchFire{width:78px;height:78px;border-color:#ffb64f;color:#ffe5a3;background:#3b241fdd}
 .touch-actions #touchSlide{border-color:#9d8cff;color:#e2dcff;background:#211b46dd;box-shadow:0 0 18px #9d8cff33}
 .touch-actions #touchSlide:active,.touch-actions #touchSlide.is-held{background:#6650c9;color:#fff;box-shadow:0 0 24px #a78bfa99;transform:scale(.96)}
@@ -2299,7 +2301,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <div id="mobileControls" class="hidden" aria-label="Mobile game controls">
       <div id="movePad" class="move-pad"><div id="moveKnob" class="move-knob"></div><small>MOVE</small></div>
       <div id="lookPad" class="look-pad" aria-label="Drag here to look around"></div>
-      <div class="mobile-quick-use" aria-label="Quick use items"><button id="mobileInventoryBtn" type="button">▦ BAG</button><button type="button" data-quick-slot="0"><span>1</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button><button type="button" data-quick-slot="1"><span>2</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button><button type="button" data-quick-slot="2"><span>3</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button></div><div class="touch-actions"><button id="touchJump" type="button">JUMP</button><button id="touchSlide" type="button" aria-label="Hold to slide">SLIDE</button><button id="touchFire" type="button">FIRE</button></div>
+      <div class="mobile-quick-use" aria-label="Quick use items"><button id="mobileInventoryBtn" type="button">▦ BAG</button><button type="button" data-quick-slot="0"><span>1</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button><button type="button" data-quick-slot="1"><span>2</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button><button type="button" data-quick-slot="2"><span>3</span><b data-quick-name>EMPTY SLOT</b><em data-quick-count>0</em></button></div><div class="touch-actions"><button id="touchJump" type="button">JUMP</button><button id="touchGrip" type="button" aria-label="Hold to grip surfaces">GRIP</button><button id="touchSlide" type="button" aria-label="Hold to slide">SLIDE</button><button id="touchFire" type="button">FIRE</button></div>
     </div>
     <div id="musicHUD"><span class="music-pulse">♫</span><span><small>NOW PLAYING</small><strong id="hudTrack">NO TRACK LOADED</strong></span></div>
     <div id="hitFlash"></div>

@@ -1,4 +1,4 @@
-# NEONARENA by GamerDAC v1.9.68 — Online FPS + Arena Studio
+# NEONARENA by GamerDAC v1.9.70 — Online FPS + Arena Studio
 
 NEONARENA by GamerDAC is a browser-based 3D first-person arena prototype with solo bot matches, room-code LAN/internet multiplayer, persistent XP progression, unlockable weapons, optional soundtrack playback, live in-game web search, public general-file discovery/downloads, shared LAN files, and a custom arena creator.
 
@@ -368,7 +368,7 @@ The game is branded as **NEONARENA by GamerDAC** throughout the player-facing in
 - Redesigned **JOIN DEFAULT LOBBY** as a large, full-width green main action.
 
 
-## v1.9.68 guest access and free hosting
+## v1.9.70 guest access and free hosting
 
 - Removed the GamerDAC account registration, login, logout, and mandatory account checks. All game modes, including bot matches, are available immediately.
 - Removed PostgreSQL from the runtime dependencies and removed the database resource and database environment variables from `render.yaml`.
@@ -382,3 +382,24 @@ The game is branded as **NEONARENA by GamerDAC** throughout the player-facing in
 
 - Chat button is paired next to the inventory button on desktop and beside the mobile bag control.
 - Reworked the inventory into a Minecraft-inspired, pixel-beveled 9-column item grid with 27 storage cells, weapon slots, and a quick bar.
+
+
+## Coin command removal
+
+- The temporary client-side coin-testing helper from v1.9.69 was removed in v1.9.70. Do not add client-side coin-granting commands to future public builds. A future coin-admin feature should be authenticated and enforced by the server.
+
+
+## v1.9.70
+- Added hold-to-grip wall traversal with right-click desktop input and a dedicated mobile GRIP button.
+- Added grip slip after sustained attachment, plus jump-launch momentum and XP rewards.
+- Removed the temporary client-side givecoins developer command.
+- Hid the ONLINE FREE-FOR-ALL mode label during active rounds.
+- Increased base movement and slide speed for a faster arena feel.
+
+
+## v1.9.71 online animation and bot facing fix
+
+- Added replicated slide state for online matches so remote player avatars crouch, lean, and animate their limbs while sliding.
+- Added lightweight running limb animation for remote players based on network position updates.
+- Fixed combat bots facing away from the player by correcting their visible-rig yaw to account for the model forward-axis offset.
+- Preserved the temporary coin-command removal; no client-side coin-granting commands were reintroduced.
