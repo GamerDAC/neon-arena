@@ -1,4 +1,10 @@
-# NEONARENA by GamerDAC v1.9.87
+## v1.9.94 non-blocking game startup repair
+
+- Removed the top-level wait for account restoration so a slow or unavailable authentication request cannot prevent the game module from attaching menu and gameplay click handlers.
+- Account restoration continues in the background. If it fails, the game reports the issue in the browser console and continues in guest mode.
+- Preserved the existing Friends system and Shift+Tab shortcut.
+
+# NEONARENA by GamerDAC v1.9.94
 
 ## v1.9.87 buyable crosshair cosmetics
 
@@ -44,7 +50,7 @@
 - These are in-game shop promotions, not third-party ad-network advertisements. No external ad SDK or payment processing is added.
 
 
-NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a community forum.
+NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a Friends system with private messaging.
 
 ## Earlier main-menu shop access
 

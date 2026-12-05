@@ -4,7 +4,12 @@ import { initNeonAuth, requireNeonAuth, getNeonAuthToken, saveNeonPlayerData, st
 
 const IS_STANDALONE = location.protocol === "file:" || window.NEON_STANDALONE === true || new URLSearchParams(location.search).has("standalone");
 const $ = (id) => document.getElementById(id);
-await initNeonAuth();
+// Do not block the entire game UI on network-backed account restoration.
+// Menu and gameplay handlers must attach immediately, even if Supabase/Render is slow.
+initNeonAuth().catch(error => {
+  console.warn("NEONARENA account initialization failed; continuing in guest mode.", error);
+  window.dispatchEvent(new CustomEvent("neon-auth-init-error", { detail: { message: error?.message || "Account initialization failed." } }));
+});
 // Register the Friends controls before the larger overlay initializer runs.
 // This keeps the social menu usable even if an unrelated overlay has an initialization problem.
 window.addEventListener("keydown", event => {
