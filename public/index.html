@@ -2116,6 +2116,10 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 @media(max-width:520px){.menu-shop-hero{min-height:78px;padding:12px;grid-template-columns:42px 1fr 22px;font-size:14px}.menu-shop-icon{width:40px;height:40px}.menu-shop-hero small{font-size:8px;letter-spacing:.6px}.rhythm-shell{padding:14px;border-radius:16px}.rhythm-stage{min-height:160px}.rhythm-lanes{gap:6px}.rhythm-lanes button{min-height:60px;padding:8px 4px}.rhythm-footer{justify-content:center}.rhythm-footer button{width:100%}}
 
 </style>
+
+<style>
+.friends-overlay{position:fixed;inset:0;z-index:10030;background:#030817df;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px}.friends-overlay.hidden{display:none!important}.friends-shell{width:min(900px,96vw);height:min(650px,90vh);background:linear-gradient(145deg,#0a172b,#11172d);border:1px solid #54f6ff88;border-radius:15px;box-shadow:0 0 50px #00d9ff22;color:#effcff;display:flex;flex-direction:column;overflow:hidden}.friends-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #29455e}.friends-header span,.friends-header small{font:800 9px Orbitron;color:#54f6ff;letter-spacing:2px}.friends-header h2{font:900 20px Orbitron;margin:5px 0}.friends-header button{font-size:25px}.friends-columns{display:grid;grid-template-columns:300px 1fr;min-height:0;flex:1}.friends-sidebar{padding:14px;overflow:auto;border-right:1px solid #29455e}.friends-sidebar label{display:block;font:800 10px Orbitron;color:#8faec5}.friends-sidebar input,.friends-chat input{box-sizing:border-box;width:100%;margin-top:7px;padding:11px;background:#071426;color:#fff;border:1px solid #34556e;border-radius:6px}.friends-sidebar button,.friends-chat button{background:#12344a;color:#7df7ff;border:1px solid #54f6ff88;border-radius:6px;padding:9px;cursor:pointer;font:800 10px Orbitron}.friends-sidebar>button{width:100%;margin:7px 0}.friends-sidebar h3{font:800 10px Orbitron;color:#54f6ff;margin:18px 0 8px}.friends-sidebar h3 b{float:right}.friend-row{display:flex;align-items:center;gap:7px;padding:9px;margin:5px 0;background:#102238;border:1px solid #28455c;border-radius:7px;font:700 12px Rajdhani}.friend-row .friend-name{flex:1;min-width:0}.friend-row button{padding:6px;font-size:9px}.friend-online{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#77889a}.friend-online.online{background:#65ff9b;box-shadow:0 0 9px #65ff9b}.friends-chat{display:flex;flex-direction:column;min-width:0;padding:14px}.friends-chat>div:first-child{font:800 12px Orbitron;color:#54f6ff;padding:6px 0 12px;border-bottom:1px solid #29455e}.friends-chat #friendsMessages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}.friend-message{max-width:82%;padding:9px 11px;border-radius:9px;background:#132943;font:600 13px Rajdhani;overflow-wrap:anywhere}.friend-message.mine{align-self:flex-end;background:#12445a}.friend-message small{display:block;color:#8ba9bc;font-size:9px;margin-top:4px}.friends-chat form{display:flex;gap:7px}.friends-chat form input{margin:0;min-width:0}.friends-chat form button{min-width:65px}.friends-chat #friendsStatus{color:#8ca8bd;font:600 11px Rajdhani;min-height:15px}@media(max-width:620px){.friends-overlay{padding:5px}.friends-shell{width:100%;height:96vh}.friends-columns{grid-template-columns: minmax(125px,38%) 1fr}.friends-sidebar{padding:8px}.friends-chat{padding:8px}.friends-chat form{flex-direction:column}.friends-chat form button{min-height:38px}}
+</style>
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2125,9 +2129,9 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <p class="muted">A fast, colorful first-person arena. Play solo, build arenas, or join friends online with a private room code.</p>
       <button id="menuShopBtn" class="menu-shop-hero" type="button"><span class="menu-shop-icon" aria-hidden="true">✦</span><span class="menu-shop-main">OPEN SHOP</span><span class="menu-shop-arrow" aria-hidden="true">↗</span><small>COIN DEALS <i>•</i> PREMIUM TOKENS <i>•</i> GEAR & UPGRADES</small></button>
       <label id="callsignField">CALLSIGN<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
-      <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button><button id="communityForumBtn" type="button">💬 COMMUNITY FORUM</button></div>
+      <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button><button id="friendsMenuBtn" type="button">👥 FRIENDS <small>SHIFT + TAB</small></button></div>
       <div class="actions">
-        <button id="soloBtn" class="primary">PLAY VS BOTS</button><button id="worldModeBtn" type="button">🌍 WORLD MODE</button>
+        <button id="soloBtn" type="button" class="primary">PLAY VS BOTS</button><button id="worldModeBtn" type="button">🌍 WORLD MODE</button>
       </div>
       <div class="actions default-lobby-row">
         <button id="lanBtn" class="default-lobby-cta" type="button"><span>▶ JOIN DEFAULT LOBBY</span><small>THE MAIN NEONARENA SERVER · JUMP IN WITH OTHER PLAYERS</small></button>
@@ -2393,12 +2397,12 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="shopWeapons" class="shop-items weapon-items"></div>
         <div class="shop-section-title field-upgrades-title">FIELD UPGRADES <small>Temporary match boosts</small></div>
         <div id="shopItems" class="shop-items">
-          <button class="shop-item" data-item="grenade"><strong>PULSE GRENADE</strong><small>Area blast · 45 coins · press G to quick-use</small><b>BUY</b></button>
-          <button class="shop-item" data-item="medkit"><strong>MED KIT</strong><small>Restore 45 shield · 35 coins · press H to quick-use</small><b>BUY</b></button>
-          <button class="shop-item" data-item="shield"><strong>SHIELD CELL</strong><small>Restore 35 shield when used · 30 coins</small><b>BUY</b></button>
-          <button class="shop-item" data-item="overclock"><strong>OVERCLOCK</strong><small>Move 40% faster for 30 sec · 50 coins</small><b>BUY</b></button>
-          <button class="shop-item" data-item="magnet"><strong>LOOT MAGNET</strong><small>Collect items from farther away for 35 sec · 1 token</small><b>BUY</b></button>
-          <button class="shop-item" data-item="pulse"><strong>HEAVY PULSE</strong><small>Deal double weapon damage for 25 sec · 2 tokens</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="grenade"><strong>PULSE GRENADE</strong><small>Area blast · 45 coins · press G to quick-use</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="medkit"><strong>MED KIT</strong><small>Restore 45 shield · 35 coins · press H to quick-use</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="shield"><strong>SHIELD CELL</strong><small>Restore 35 shield when used · 30 coins</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="overclock"><strong>OVERCLOCK</strong><small>Move 40% faster for 30 sec · 50 coins</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="magnet"><strong>LOOT MAGNET</strong><small>Collect items from farther away for 35 sec · 1 token</small><b>BUY</b></button>
+          <button class="shop-item" type="button" data-item="pulse"><strong>HEAVY PULSE</strong><small>Deal double weapon damage for 25 sec · 2 tokens</small><b>BUY</b></button>
         </div>
         <section id="shopTestAdminPanel" class="shop-test-admin hidden" aria-label="Administrator shop testing tools">
           <div class="shop-test-admin-head"><strong>ADMIN SHOP TEST</strong><span>PRIVATE TEST MODE · NO REAL CHARGES</span></div>
@@ -2481,33 +2485,13 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
   </section>
 
 
-  <section id="communityForumOverlay" class="community-forum-overlay hidden" aria-label="NEONARENA community forum">
-    <div class="community-forum-shell">
-      <header class="community-forum-header">
-        <div><span class="forum-kicker">GAMERDAC COMMUNITY</span><h2>PLAYER-TO-PLAYER FORUM</h2><p>Find teammates, share builds, report bugs and trade ideas.</p></div>
-        <button id="forumCloseBtn" type="button" aria-label="Close forum">×</button>
-      </header>
-      <div class="forum-toolbar">
-        <select id="forumCategoryFilter" aria-label="Filter discussions">
-          <option>ALL</option><option>GENERAL</option><option>LOOKING FOR PLAYERS</option><option>BUG REPORTS</option><option>IDEAS & FEEDBACK</option><option>SHOWCASE</option>
-        </select>
-        <button id="forumNewThreadBtn" class="primary" type="button">+ NEW DISCUSSION</button>
-      </div>
-      <div id="forumStatus" class="forum-status" aria-live="polite">Loading community discussions…</div>
-      <div id="forumThreadList" class="forum-thread-list"></div>
-      <section id="forumThreadDetail" class="forum-thread-detail hidden">
-        <button id="forumBackBtn" type="button">← ALL DISCUSSIONS</button>
-        <div id="forumThreadContent"></div>
-        <div id="forumReplyList" class="forum-reply-list"></div>
-        <div class="forum-reply-compose"><textarea id="forumReplyInput" maxlength="1500" placeholder="Write a helpful reply…"></textarea><button id="forumReplySendBtn" type="button">POST REPLY</button></div>
-      </section>
-      <section id="forumComposer" class="forum-composer hidden">
-        <h3>START A DISCUSSION</h3>
-        <label>CATEGORY<select id="forumNewCategory"><option>GENERAL</option><option>LOOKING FOR PLAYERS</option><option>BUG REPORTS</option><option>IDEAS & FEEDBACK</option><option>SHOWCASE</option></select></label>
-        <label>TITLE<input id="forumNewTitle" maxlength="90" placeholder="What would you like to talk about?"></label>
-        <label>MESSAGE<textarea id="forumNewBody" maxlength="3000" placeholder="Share details with the NEONARENA community…"></textarea></label>
-        <div class="forum-composer-actions"><button id="forumCancelNewBtn" type="button">CANCEL</button><button id="forumPublishBtn" class="primary" type="button">PUBLISH</button></div>
-      </section>
+  <section id="friendsOverlay" class="friends-overlay hidden" role="dialog" aria-modal="true" aria-label="Friends and private chat">
+    <div class="friends-shell">
+      <header class="friends-header"><div><span>NEONARENA SOCIAL</span><h2>FRIENDS</h2><small>SHIFT + TAB TO TOGGLE</small></div><button id="friendsCloseBtn" type="button" aria-label="Close friends">×</button></header>
+      <div class="friends-columns"><aside class="friends-sidebar">
+        <label>FIND PLAYERS<input id="friendsSearchInput" maxlength="16" placeholder="Search username (3+ chars)"></label><button id="friendsSearchBtn" type="button">SEARCH</button><div id="friendsSearchResults"></div>
+        <h3>FRIEND REQUESTS <b id="friendsIncomingCount">0</b></h3><div id="friendsIncoming"></div><h3>YOUR FRIENDS <b id="friendsCount">0</b></h3><div id="friendsList"></div>
+      </aside><section class="friends-chat"><div id="friendsChatHeading">SELECT A FRIEND TO CHAT</div><div id="friendsMessages" aria-live="polite"></div><form id="friendsMessageForm"><input id="friendsMessageInput" maxlength="500" placeholder="Write a private message…" autocomplete="off"><button type="submit">SEND</button></form><p id="friendsStatus">Sign in to add friends and send private messages.</p></section></div>
     </div>
   </section>
 

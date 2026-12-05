@@ -3702,6 +3702,9 @@ window.addEventListener("keydown",e=>{
   if(paused)resumeGame();else pauseGame("escape");
 },true);
 document.addEventListener("keydown",e=>{
+  const friendsPanel=$("friendsOverlay"),friendsOpen=!!friendsPanel&&!friendsPanel.classList.contains("hidden");
+  if(e.code==="Tab"&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target?.matches("input,textarea,select")){e.preventDefault();e.stopImmediatePropagation();friendsOpen?closeFriends():openFriends();return;}
+  if(friendsOpen)return;
   const chatPanel=$("chatPanel"),chatOpen=!!chatPanel?.classList.contains("chat-open");
   // While chat is open, no gameplay key (WASD, jump, inventory, emotes, etc.) may fire.
   if(chatOpen){if(e.target!==$("chatInput")&&e.code!=="Escape")return; if(e.target===$("chatInput"))return;}
@@ -3781,7 +3784,7 @@ updateWalletUI();
 initMusic();
 
 if($("chatSend")){
-  window.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.repeat&&!e.target?.matches("input,textarea")){e.preventDefault();$("playerRoster")?.classList.toggle("visible");updateRoster();}});
+  window.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target?.matches("input,textarea,select,[contenteditable="true"]")){e.preventDefault();$("playerRoster")?.classList.toggle("visible");updateRoster();}});
   $("chatSend").addEventListener("click",sendChat);
   $("chatToggleBtn")?.addEventListener("click",()=>setChatOpen(!$("chatPanel")?.classList.contains("chat-open")));
   $("chatCloseBtn")?.addEventListener("click",()=>setChatOpen(false));
@@ -3802,117 +3805,26 @@ function requireGamerDACAccount(){return true;}
 
 // Persistent player-to-player forum.
 let activeForumThreadId=null;
-function forumNode(tag,className,text){
-  const node=document.createElement(tag);
-  if(className)node.className=className;
-  if(text!==undefined)node.textContent=String(text);
-  return node;
-}
-function forumDate(value){
-  const date=new Date(value);
-  return Number.isNaN(date.getTime())?"":date.toLocaleString();
-}
-async function forumRequest(path,body){
-  const response=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined,credentials:"same-origin",cache:"no-store"});
-  let result={};try{result=await response.json();}catch{}
-  if(!response.ok)throw new Error(result.error||"Forum request failed.");
-  return result;
-}
-function setForumStatus(message,error=false){
-  const node=$("forumStatus");if(!node)return;
-  node.textContent=message;node.classList.toggle("error",error);
-}
-function openCommunityForum(){
-  $("communityForumOverlay")?.classList.remove("hidden");
-  $("forumThreadDetail")?.classList.add("hidden");
-  $("forumComposer")?.classList.add("hidden");
-  $("forumThreadList")?.classList.remove("hidden");
-  loadForumThreads();
-}
-async function loadForumThreads(){
-  const list=$("forumThreadList");if(!list)return;
-  list.replaceChildren();setForumStatus("Loading discussions…");
-  try{
-    const category=$("forumCategoryFilter")?.value||"ALL";
-    const data=await forumRequest(`/api/forum/threads?category=${encodeURIComponent(category)}`);
-    if(!data.threads.length){setForumStatus("No discussions yet. Start the first one!");return;}
-    setForumStatus(`${data.threads.length} recent discussions`);
-    for(const thread of data.threads){
-      const card=forumNode("button","forum-thread-card");
-      card.type="button";
-      card.append(forumNode("span","forum-category-pill",thread.category));
-      card.append(forumNode("strong","",thread.title));
-      card.append(forumNode("span","forum-thread-meta",`${thread.username} · ${forumDate(thread.created_at)} · ${thread.reply_count} replies`));
-      card.addEventListener("click",()=>openForumThread(thread.id));
-      list.append(card);
-    }
-  }catch(error){setForumStatus(error.message,true);}
-}
-async function openForumThread(id){
-  activeForumThreadId=id;
-  $("forumThreadList")?.classList.add("hidden");
-  $("forumComposer")?.classList.add("hidden");
-  $("forumThreadDetail")?.classList.remove("hidden");
-  const content=$("forumThreadContent"),replyList=$("forumReplyList");
-  content.replaceChildren();replyList.replaceChildren();setForumStatus("Loading discussion…");
-  try{
-    const data=await forumRequest(`/api/forum/thread?id=${encodeURIComponent(id)}`);
-    const t=data.thread;
-    content.append(forumNode("span","forum-category-pill",t.category));
-    content.append(forumNode("h3","",t.title));
-    content.append(forumNode("div","forum-thread-meta",`Started by ${t.username} · ${forumDate(t.created_at)}`));
-    content.append(forumNode("p","forum-thread-body",t.body));
-    for(const reply of data.replies){
-      const item=forumNode("article","forum-reply");
-      item.append(forumNode("div","forum-thread-meta",`${reply.username} · ${forumDate(reply.created_at)}`));
-      item.append(forumNode("p","forum-reply-body",reply.body));
-      const report=forumNode("button","","REPORT");report.type="button";report.addEventListener("click",()=>reportForumContent("replies",reply.id));item.append(report);
-      replyList.append(item);
-    }
-    const reportThread=forumNode("button","","REPORT DISCUSSION");reportThread.type="button";reportThread.addEventListener("click",()=>reportForumContent("threads",t.id));content.append(reportThread);
-    setForumStatus(`${data.replies.length} replies`);
-  }catch(error){setForumStatus(error.message,true);}
-}
-async function reportForumContent(kind,id){
-  const reason=prompt("Why are you reporting this content?");
-  if(!reason)return;
-  try{await forumRequest(`/api/forum/${kind}/${id}/report`,{reason,username:$("callsign")?.value||"GUEST"});setForumStatus("Report sent to the moderation queue.");}
-  catch(error){setForumStatus(error.message,true);}
-}
-function initCommunityForum(){
-  if(!$("communityForumOverlay"))return;
-  $("communityForumBtn")?.addEventListener("click",openCommunityForum);
-  $("forumCloseBtn")?.addEventListener("click",()=>$("communityForumOverlay").classList.add("hidden"));
-  $("forumCategoryFilter")?.addEventListener("change",loadForumThreads);
-  $("forumBackBtn")?.addEventListener("click",()=>{
-    activeForumThreadId=null;$("forumThreadDetail").classList.add("hidden");$("forumThreadList").classList.remove("hidden");loadForumThreads();
-  });
-  $("forumNewThreadBtn")?.addEventListener("click",()=>{
-    $("forumComposer").classList.toggle("hidden");
-    $("forumThreadDetail").classList.add("hidden");
-  });
-  $("forumCancelNewBtn")?.addEventListener("click",()=>$("forumComposer").classList.add("hidden"));
-  $("forumPublishBtn")?.addEventListener("click",async()=>{
-    const button=$("forumPublishBtn");button.disabled=true;
-    try{
-      const result=await forumRequest("/api/forum/threads",{category:$("forumNewCategory").value,title:$("forumNewTitle").value,body:$("forumNewBody").value,username:$("callsign")?.value||"GUEST"});
-      $("forumNewTitle").value="";$("forumNewBody").value="";$("forumComposer").classList.add("hidden");
-      await loadForumThreads();await openForumThread(result.id);
-    }catch(error){setForumStatus(error.message,true);}
-    finally{button.disabled=false;}
-  });
-  $("forumReplySendBtn")?.addEventListener("click",async()=>{
-    const button=$("forumReplySendBtn"),body=$("forumReplyInput").value.trim();
-    if(!activeForumThreadId||!body)return;
-    button.disabled=true;
-    try{$("forumReplyInput").value="";await forumRequest(`/api/forum/threads/${activeForumThreadId}/replies`,{body,username:$("callsign")?.value||"GUEST"});await openForumThread(activeForumThreadId);}
-    catch(error){setForumStatus(error.message,true);}
-    finally{button.disabled=false;}
-  });
-}
+let activeFriendId=null,friendRefreshTimer=null;
+async function friendsApi(path,method="GET",body){const token=getNeonAuthToken();if(!token)throw new Error("Sign in to use Friends.");const response=await fetch(path,{method,headers:{Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Friends request failed.");return data;}
+function friendEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+function friendsStatus(text){const n=$("friendsStatus");if(n)n.textContent=text;}
+function openFriends(){const panel=$("friendsOverlay");if(!panel)return;panel.classList.remove("hidden");for(const k of Object.keys(keys))keys[k]=false;if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock?.();refreshFriends();clearInterval(friendRefreshTimer);friendRefreshTimer=setInterval(()=>{if(!panel.classList.contains("hidden")){refreshFriends();if(activeFriendId)loadFriendMessages();}},15000);}
+function closeFriends(){const panel=$("friendsOverlay");panel?.classList.add("hidden");clearInterval(friendRefreshTimer);friendRefreshTimer=null;if(running&&!paused&&!mobileModeEnabled)renderer?.domElement.requestPointerLock?.();}
+async function refreshFriends(){try{const data=await friendsApi("/api/friends");const list=$("friendsList"),incoming=$("friendsIncoming");list.replaceChildren();incoming.replaceChildren();$("friendsCount").textContent=data.friends.length;$("friendsIncomingCount").textContent=data.incoming.length;
+ for(const f of data.friends){const row=friendEl("div","friend-row"),dot=friendEl("i","friend-online"),name=friendEl("span","friend-name",f.username),chat=friendEl("button","","CHAT"),remove=friendEl("button","","×");chat.addEventListener("click",()=>openFriendChat(f));remove.title="Remove friend";remove.addEventListener("click",async()=>{if(!confirm(`Remove ${f.username} from your friends?`))return;try{await friendsApi(`/api/friends/${f.id}`,"DELETE");if(activeFriendId===f.id){activeFriendId=null;$("friendsChatHeading").textContent="SELECT A FRIEND TO CHAT";$("friendsMessages").replaceChildren();}refreshFriends();}catch(e){friendsStatus(e.message);}});row.append(dot,name,chat,remove);list.append(row);}
+ for(const f of data.incoming){const row=friendEl("div","friend-row",f.username),accept=friendEl("button","","ACCEPT"),ignore=friendEl("button","","IGNORE");accept.addEventListener("click",async()=>{try{await friendsApi(`/api/friends/${f.id}/accept`,"POST",{});refreshFriends();}catch(e){friendsStatus(e.message);}});ignore.addEventListener("click",async()=>{try{await friendsApi(`/api/friends/${f.id}`,"DELETE");refreshFriends();}catch(e){friendsStatus(e.message);}});row.append(accept,ignore);incoming.append(row);}
+ if(!data.friends.length)list.append(friendEl("p","friends-status-note","No friends yet. Search for players above."));if(!data.incoming.length)incoming.append(friendEl("p","friends-status-note","No incoming requests."));friendsStatus("Friends are saved to your NEONARENA account.");
+ }catch(e){friendsStatus(e.message);}}
+async function searchFriends(){const q=$("friendsSearchInput").value.trim(),root=$("friendsSearchResults");root.replaceChildren();if(q.length<3){friendsStatus("Enter at least 3 characters to search.");return;}try{const data=await friendsApi(`/api/friends/search?q=${encodeURIComponent(q)}`);if(!data.players.length)root.append(friendEl("p","","No players found."));for(const player of data.players){const row=friendEl("div","friend-row",player.username);if(player.status==="none"){const add=friendEl("button","","ADD");add.addEventListener("click",async()=>{try{await friendsApi("/api/friends/request","POST",{userId:player.id});add.textContent="SENT";add.disabled=true;}catch(e){friendsStatus(e.message);}});row.append(add);}else row.append(friendEl("small","",player.status.toUpperCase()));root.append(row);}friendsStatus(`${data.players.length} player(s) found.`);}catch(e){friendsStatus(e.message);}}
+async function openFriendChat(friend){activeFriendId=friend.id;$("friendsChatHeading").textContent=`PRIVATE CHAT · ${friend.username}`;await loadFriendMessages();}
+async function loadFriendMessages(){if(!activeFriendId)return;try{const data=await friendsApi(`/api/friends/${activeFriendId}/messages`),root=$("friendsMessages");root.replaceChildren();for(const m of data.messages){const row=friendEl("div",`friend-message ${m.sender_id===activeFriendId?"":"mine"}`,m.body);row.append(friendEl("small","",new Date(m.created_at).toLocaleString()));root.append(row);}root.scrollTop=root.scrollHeight;}catch(e){friendsStatus(e.message);}}
+async function sendFriendMessage(event){event.preventDefault();const input=$("friendsMessageInput"),body=input.value.trim();if(!activeFriendId||!body)return;try{await friendsApi(`/api/friends/${activeFriendId}/messages`,"POST",{body});input.value="";await loadFriendMessages();}catch(e){friendsStatus(e.message);}}
+function initFriends(){if(!$("friendsOverlay"))return;$("friendsMenuBtn")?.addEventListener("click",openFriends);$("friendsCloseBtn")?.addEventListener("click",closeFriends);$("friendsSearchBtn")?.addEventListener("click",searchFriends);$("friendsSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends();});$("friendsMessageForm")?.addEventListener("submit",sendFriendMessage);$("friendsOverlay")?.addEventListener("click",e=>{if(e.target===$("friendsOverlay"))closeFriends();});}
+initFriends();
 
 window.addEventListener("neon-playtime-warning",event=>{const used=Number(event.detail?.minutesUsed)||27000;const remaining=Math.max(0,Math.floor((30000-used)/60));feed(`PLAYTIME NOTICE · ${remaining} HOURS REMAINING THIS MONTH`);});
 window.addEventListener("neon-playtime-blocked",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");});
 window.addEventListener("neon-playtime-limit",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");stop();});
-window.addEventListener("neon-auth-signout",()=>{if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
-initCommunityForum();
+window.addEventListener("neon-auth-signout",()=>{closeFriends();if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
+

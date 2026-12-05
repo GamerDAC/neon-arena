@@ -670,6 +670,42 @@ async function handleForum(req,res,route,url){
   return json(res,404,{error:"Forum endpoint not found."});
 }
 
+
+async function handleFriendsApi(req,res,clean,url){
+  const user=await authenticatedUser(req);if(!user)return json(res,401,{error:"Sign in to use Friends."});
+  const uid=user.id;
+  const profile=async id=>(await supabaseAdmin(`player_profiles?user_id=eq.${id}&select=user_id,username`))?.[0]||{user_id:id,username:"PLAYER"};
+  if(req.method==="GET"&&clean==="/api/friends"){
+    const rows=await supabaseAdmin(`player_friendships?or=(requester_id.eq.${uid},addressee_id.eq.${uid})&select=*`);
+    const friends=[],incoming=[],outgoing=[];
+    for(const row of rows||[]){const other=row.requester_id===uid?row.addressee_id:row.requester_id;const p=await profile(other);const item={id:other,username:p.username||"PLAYER",status:row.status,online:activeAccountSockets.has(other)};if(row.status==="accepted")friends.push(item);else if(row.addressee_id===uid)incoming.push(item);else outgoing.push(item);}
+    return json(res,200,{friends,incoming,outgoing});
+  }
+  if(req.method==="GET"&&clean==="/api/friends/search"){
+    const q=String(url.searchParams.get("q")||"").trim().replace(/[%,()]/g,"").slice(0,16);if(q.length<3)return json(res,200,{players:[]});
+    const rows=await supabaseAdmin(`player_profiles?username=ilike.*${encodeURIComponent(q)}*&user_id=neq.${uid}&select=user_id,username&limit=12`);
+    const links=await supabaseAdmin(`player_friendships?or=(requester_id.eq.${uid},addressee_id.eq.${uid})&select=requester_id,addressee_id,status`);
+    const map=new Map((links||[]).map(x=>[x.requester_id===uid?x.addressee_id:x.requester_id,x.status]));
+    return json(res,200,{players:(rows||[]).map(x=>({id:x.user_id,username:x.username,status:map.get(x.user_id)||"none"}))});
+  }
+  if(req.method==="POST"&&clean==="/api/friends/request"){
+    const b=await readJsonBody(req,2000),target=String(b.userId||"");if(!/^[0-9a-f-]{36}$/i.test(target)||target===uid)return json(res,400,{error:"Choose a valid player."});
+    const exists=await supabaseAdmin(`player_friendships?or=(and(requester_id.eq.${uid},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${uid}))&select=id,status`);
+    if(exists?.length)return json(res,409,{error:"A friend request or friendship already exists."});
+    await supabaseAdmin("player_friendships",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({requester_id:uid,addressee_id:target,status:"pending"})});return json(res,201,{ok:true});
+  }
+  const accept=clean.match(/^\/api\/friends\/([^/]+)\/accept$/);
+  if(req.method==="POST"&&accept){const target=accept[1];await supabaseAdmin(`player_friendships?requester_id=eq.${target}&addressee_id=eq.${uid}&status=eq.pending`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"accepted"})});return json(res,200,{ok:true});}
+  const remove=clean.match(/^\/api\/friends\/([^/]+)$/);
+  if(req.method==="DELETE"&&remove){const target=remove[1];await supabaseAdmin(`player_friendships?or=(and(requester_id.eq.${uid},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${uid}))`,{method:"DELETE"});return json(res,200,{ok:true});}
+  const messages=clean.match(/^\/api\/friends\/([^/]+)\/messages$/);
+  if(messages){const other=messages[1];const linked=await supabaseAdmin(`player_friendships?or=(and(requester_id.eq.${uid},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${uid}))&status=eq.accepted&select=id`);if(!linked?.length)return json(res,403,{error:"You can only message accepted friends."});
+    if(req.method==="GET"){const rows=await supabaseAdmin(`player_messages?or=(and(sender_id.eq.${uid},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${uid}))&select=id,sender_id,recipient_id,body,created_at&order=created_at.asc&limit=100`);return json(res,200,{messages:rows||[]});}
+    if(req.method==="POST"){const b=await readJsonBody(req,2000),body=String(b.body||"").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,500);if(!body)return json(res,400,{error:"Type a message first."});await supabaseAdmin("player_messages",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({sender_id:uid,recipient_id:other,body})});return json(res,201,{ok:true});}
+  }
+  return json(res,404,{error:"Friends endpoint not found."});
+}
+
 const server = http.createServer((req, res) => {
   let clean;
   try { clean = decodeURIComponent((req.url || "/").split("?")[0]); }
@@ -677,6 +713,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena", supabaseConfigured });
   if (clean.startsWith("/api/auth/") || clean.startsWith("/api/player/") || clean.startsWith("/api/admin/")) return void handleAuthApi(req, res, clean);
+  if (clean.startsWith("/api/friends")) return void handleFriendsApi(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{console.error("Friends API error:",error.message);if(!res.headersSent)json(res,500,{error:"Friends service is temporarily unavailable."});});
   if (clean.startsWith("/api/forum/")) return void handleForum(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{
     console.error("Forum API error:",error.message);
     if(!res.headersSent)json(res,500,{error:"Community forum error. Please try again shortly."});

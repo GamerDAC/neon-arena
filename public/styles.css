@@ -941,3 +941,141 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
   #shopOverlay .shop-feature-copy{max-width:100%;padding-right:42px}
   #shopOverlay .shop-feature-art{opacity:.35}
 }
+
+
+/* v1.9.90 MENU + CROSSHAIR COLLECTION POLISH */
+#battlePassBtn{
+  flex:0 0 112px;
+  min-width:112px;
+  min-height:84px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:normal;
+  line-height:1.25;
+  padding:12px 10px;
+  font-size:12px;
+  letter-spacing:.7px;
+  border:1px solid #4f9bb5;
+  border-radius:8px;
+  background:linear-gradient(155deg,#132b46,#0a1729);
+  box-shadow:inset 0 0 18px #36dfff0c;
+}
+#battlePassBtn:hover{
+  border-color:#54f6ff;
+  background:linear-gradient(155deg,#183b5a,#0b1b30);
+  box-shadow:0 0 18px #54f6ff26,inset 0 0 18px #36dfff12;
+}
+.actions #battlePassBtn{flex-shrink:0}
+.crosshair-shop-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin-top:12px;
+}
+.crosshair-shop-card{
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:10px;
+  padding:11px;
+  border:1px solid #294d68;
+  border-radius:12px;
+  background:linear-gradient(155deg,#10253d,#091525 72%);
+  box-shadow:inset 0 1px 0 #ffffff0a;
+  transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.crosshair-shop-card:hover{
+  transform:translateY(-2px);
+  border-color:#4b9db5;
+  box-shadow:0 8px 22px #0005,0 0 14px #54f6ff12;
+}
+.crosshair-shop-card.equipped{
+  border-color:#57edc0;
+  background:linear-gradient(155deg,#123a38,#0a1b2a 78%);
+  box-shadow:inset 0 0 0 1px #57edc033,0 0 16px #57edc018;
+}
+.crosshair-preview{
+  height:76px;
+  min-height:76px;
+  border:1px solid #284a63;
+  border-radius:9px;
+  background:
+    linear-gradient(#ffffff08 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff08 1px,transparent 1px),
+    radial-gradient(ellipse at center,#183958,#081321 72%);
+  background-size:16px 16px,16px 16px,auto;
+}
+.crosshair-preview:after{
+  inset:50% auto auto 50%;
+  transform:translate(-50%,-50%);
+}
+.crosshair-preview[data-style="halo"]:after{inset:50% auto auto 50%}
+.crosshair-shop-info{
+  display:flex;
+  min-width:0;
+  flex:1;
+  flex-direction:column;
+  align-items:stretch;
+  gap:6px;
+}
+.crosshair-shop-info strong{
+  color:#eafcff;
+  font:800 10px Orbitron,sans-serif;
+  letter-spacing:.45px;
+  line-height:1.35;
+  min-height:27px;
+  overflow-wrap:anywhere;
+}
+.crosshair-shop-info small{
+  color:#91aabd;
+  font:600 12px Rajdhani,sans-serif;
+  line-height:1.35;
+  min-height:32px;
+}
+.crosshair-price{
+  color:#ffdc91;
+  font:800 10px Orbitron,sans-serif;
+  letter-spacing:.5px;
+  margin-top:auto;
+  padding:3px 0;
+}
+#shopOverlay .crosshair-shop-card .shop-pack-buy{
+  width:100%;
+  min-height:38px;
+  margin-top:2px;
+  padding:9px 7px;
+  border:1px solid #d9ae54;
+  border-radius:8px;
+  background:linear-gradient(180deg,#ffe59a,#f6bd4d);
+  color:#38240b;
+  box-shadow:0 3px 0 #9a6329;
+  font:900 9px Orbitron,sans-serif;
+  line-height:1.3;
+  letter-spacing:.45px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#shopOverlay .crosshair-shop-card .shop-pack-buy:hover:not(:disabled){
+  filter:brightness(1.08);
+  box-shadow:0 3px 0 #9a6329,0 0 15px #ffd36b35;
+}
+#shopOverlay .crosshair-shop-card .shop-pack-buy:disabled{
+  opacity:1;
+  border-color:#426b72;
+  background:linear-gradient(180deg,#254b50,#18343d);
+  color:#b9f9e7;
+  box-shadow:none;
+}
+@media(max-width:760px){
+  .crosshair-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #battlePassBtn{flex-basis:100px;min-width:100px}
+}
+@media(max-width:420px){
+  .crosshair-shop-grid{grid-template-columns:1fr}
+  .crosshair-shop-card{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center}
+  .crosshair-preview{height:88px;min-height:88px}
+  .crosshair-shop-info strong,.crosshair-shop-info small{min-height:0}
+}

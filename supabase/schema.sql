@@ -127,3 +127,29 @@ revoke all on public.player_bans from anon, authenticated;
 revoke all on public.security_events from anon, authenticated;
 
 -- No client policies are created intentionally. Never expose the service/secret key in the browser.
+
+
+-- NEONARENA Friends and private messages. Run this updated schema in Supabase SQL Editor.
+create table if not exists public.player_friendships (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references auth.users(id) on delete cascade,
+  addressee_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted')),
+  created_at timestamptz not null default now(),
+  constraint player_friendships_not_self check (requester_id <> addressee_id),
+  constraint player_friendships_pair_unique unique (requester_id,addressee_id)
+);
+create index if not exists player_friendships_addressee_idx on public.player_friendships(addressee_id,status);
+create table if not exists public.player_messages (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists player_messages_pair_created_idx on public.player_messages(sender_id,recipient_id,created_at desc);
+create index if not exists player_messages_recipient_created_idx on public.player_messages(recipient_id,created_at desc);
+alter table public.player_friendships enable row level security;
+alter table public.player_messages enable row level security;
+revoke all on public.player_friendships from anon,authenticated;
+revoke all on public.player_messages from anon,authenticated;
