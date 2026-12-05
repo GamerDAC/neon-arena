@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { initNeonAuth, requireNeonAuth, getNeonAuthToken, saveNeonPlayerData, startNeonPlaySession, endNeonPlaySession, isNeonShopTestAdmin, runNeonShopTestAction } from "./auth.js";
+import { initNeonAuth, requireNeonAuth, getNeonAuthToken, getNeonAuthUser, saveNeonPlayerData, startNeonPlaySession, endNeonPlaySession, isNeonShopTestAdmin, runNeonShopTestAction } from "./auth.js";
 
 const IS_STANDALONE = location.protocol === "file:" || window.NEON_STANDALONE === true || new URLSearchParams(location.search).has("standalone");
 const $ = (id) => document.getElementById(id);
@@ -3786,7 +3786,7 @@ updateWalletUI();
 initMusic();
 
 if($("chatSend")){
-  window.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target?.matches("input,textarea,select,[contenteditable="true"]")){e.preventDefault();$("playerRoster")?.classList.toggle("visible");updateRoster();}});
+  window.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!e.target?.matches('input,textarea,select,[contenteditable="true"]')){e.preventDefault();$("playerRoster")?.classList.toggle("visible");updateRoster();}});
   $("chatSend").addEventListener("click",sendChat);
   $("chatToggleBtn")?.addEventListener("click",()=>setChatOpen(!$("chatPanel")?.classList.contains("chat-open")));
   $("chatCloseBtn")?.addEventListener("click",()=>setChatOpen(false));
@@ -3810,3 +3810,26 @@ window.addEventListener("neon-playtime-blocked",event=>{alert(event.detail?.mess
 window.addEventListener("neon-playtime-limit",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");stop();});
 window.addEventListener("neon-auth-signout",()=>{if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
 
+
+
+// Friends panel: deliberately click-opened; no keyboard shortcut is registered.
+(()=>{
+ const byId=id=>document.getElementById(id);let selectedFriend=null,refreshTimer=null,searchTimer=null;
+ const status=msg=>{const el=byId('friendsStatus');if(el)el.textContent=msg||'';};
+ async function api(path,options={}){
+  const token=getNeonAuthToken();if(!token)throw new Error('Sign in to use Friends.');
+  const response=await fetch(path,{...options,headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`,...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Request failed (${response.status}).`);return data;
+ }
+ function row(name,sub,buttonText,action,online=false){const el=document.createElement('div');el.className='friend-row';const label=document.createElement('span');label.textContent=name+(sub?` · ${sub}`:'');const b=document.createElement('button');b.type='button';b.textContent=buttonText;b.addEventListener('click',action);el.append(label,b);return el;}
+ async function loadFriends(){try{const data=await api('/api/friends');const incoming=byId('friendsIncoming'),list=byId('friendsList');incoming.replaceChildren();list.replaceChildren();(data.incoming||[]).forEach(f=>incoming.append(row(f.username,'REQUEST','ACCEPT',async()=>{try{await api(`/api/friends/${encodeURIComponent(f.id)}/accept`,{method:'POST',body:'{}'});await loadFriends();}catch(e){status(e.message);}})));(data.outgoing||[]).forEach(f=>incoming.append(row(f.username,'PENDING','SENT',()=>{},false)));(data.friends||[]).forEach(f=>list.append(row(f.username,f.online?'ONLINE':'OFFLINE','CHAT',()=>selectFriend(f),f.online)));status('Friends synced.');}catch(e){status(e.message);}}
+ async function searchPlayers(){const q=byId('friendsSearch').value.trim(),root=byId('friendsResults');root.replaceChildren();if(q.length<3)return;try{const data=await api(`/api/friends/search?q=${encodeURIComponent(q)}`);(data.players||[]).forEach(player=>{const action=player.status==='none'?async()=>{try{await api('/api/friends/request',{method:'POST',body:JSON.stringify({userId:player.id})});status(`Friend request sent to ${player.username}.`);await searchPlayers();await loadFriends();}catch(e){status(e.message);}}:()=>{};root.append(row(player.username,player.status==='none'?'PLAYER':'ALREADY LINKED',player.status==='none'?'ADD':player.status.toUpperCase(),action));});if(!root.children.length)status('No matching players found.');}catch(e){status(e.message);}}
+ async function selectFriend(friend){selectedFriend=friend;byId('friendsChatTitle').textContent=`CHAT · ${friend.username}`;await loadMessages();}
+ async function loadMessages(){if(!selectedFriend)return;try{const data=await api(`/api/friends/${encodeURIComponent(selectedFriend.id)}/messages`);const root=byId('friendsMessages');root.replaceChildren();(data.messages||[]).forEach(m=>{const el=document.createElement('div');el.className='friend-message'+(m.sender_id===getNeonAuthUser()?.id?' mine':'');el.textContent=m.body;const time=document.createElement('small');time.textContent=new Date(m.created_at).toLocaleString();el.append(time);root.append(el);});root.scrollTop=root.scrollHeight;if(!root.children.length){const empty=document.createElement('div');empty.id='friendsEmpty';empty.textContent='No messages yet. Say hello!';root.append(empty);}}catch(e){status(e.message);}}
+ function open(){byId('friendsOverlay').classList.remove('hidden');if(!getNeonAuthToken()){status('Sign in to send requests and chat.');return;}loadFriends();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{loadFriends();if(selectedFriend)loadMessages();},5000);}
+ function close(){byId('friendsOverlay').classList.add('hidden');clearInterval(refreshTimer);refreshTimer=null;}
+ byId('friendsOpenBtn')?.addEventListener('click',open);byId('friendsCloseBtn')?.addEventListener('click',close);byId('friendsOverlay')?.addEventListener('click',e=>{if(e.target===byId('friendsOverlay'))close();});
+ byId('friendsSearch')?.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPlayers,300);});
+ byId('friendsCompose')?.addEventListener('submit',async e=>{e.preventDefault();if(!selectedFriend){status('Choose an accepted friend first.');return;}const input=byId('friendsMessageInput'),body=input.value.trim();if(!body)return;try{await api(`/api/friends/${encodeURIComponent(selectedFriend.id)}/messages`,{method:'POST',body:JSON.stringify({body})});input.value='';await loadMessages();}catch(error){status(error.message);}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!byId('friendsOverlay')?.classList.contains('hidden')){e.preventDefault();close();}},true);
+})();

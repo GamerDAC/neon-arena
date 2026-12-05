@@ -2127,7 +2127,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <p class="muted">A fast, colorful first-person arena. Play solo, build arenas, or join friends online with a private room code.</p>
       <button id="menuShopBtn" class="menu-shop-hero" type="button"><span class="menu-shop-icon" aria-hidden="true">✦</span><span class="menu-shop-main">OPEN SHOP</span><span class="menu-shop-arrow" aria-hidden="true">↗</span><small>COIN DEALS <i>•</i> PREMIUM TOKENS <i>•</i> GEAR & UPGRADES</small></button>
       <label id="callsignField">CALLSIGN<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
-      <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button></div>
+      <div class="actions"><button id="friendsOpenBtn" type="button">♧ FRIENDS</button><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button></div>
       <div class="actions">
         <button id="soloBtn" type="button" class="primary">PLAY VS BOTS</button><button id="worldModeBtn" type="button">🌍 WORLD MODE</button>
       </div>
@@ -2511,6 +2511,18 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <div class="neon-auth-switch"><span id="authSwitchText">New to NEONARENA?</span><button id="authSwitchBtn" type="button">CREATE ACCOUNT</button></div>
     </form>
   </div>
+
+
+  <style>
+    #friendsOverlay{position:fixed;inset:0;z-index:12000;background:rgba(2,7,18,.9);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(10px)}
+    #friendsOverlay.hidden{display:none!important}#friendsPanel{width:min(920px,97vw);height:min(680px,92vh);display:grid;grid-template-columns:280px 1fr;background:#09172a;border:1px solid #54f6ff88;box-shadow:0 0 45px #00d9ff22;color:#effcff;border-radius:12px;overflow:hidden;font-family:Arial,sans-serif}
+    #friendsSide{padding:16px;border-right:1px solid #28465e;overflow:auto}#friendsSide h2{font:900 16px Orbitron,Arial;color:#54f6ff;margin:0 0 12px}#friendsSide input,#friendsComposer{width:100%;background:#06101f;border:1px solid #31536b;color:#fff;padding:10px;border-radius:6px;box-sizing:border-box}#friendsSide button,#friendsPanel button{cursor:pointer;background:#102b43;border:1px solid #38627c;color:#effcff;border-radius:6px;padding:8px;font-weight:800}#friendsSide button:hover,#friendsPanel button:hover{border-color:#54f6ff}#friendsStatus{font-size:12px;color:#ffbd72;min-height:28px;margin:8px 0}#friendsResults,#friendsList,#friendsIncoming{display:grid;gap:6px;margin:8px 0 16px}.friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#0d2036;border:1px solid #203e58;border-radius:6px;font-size:12px}.friend-row .online{color:#72ffac}.friend-row .offline{color:#8295a8}#friendsMain{display:flex;flex-direction:column;min-width:0;padding:16px}#friendsMain header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #28465e;padding-bottom:12px}#friendsMain h3{margin:0;color:#54f6ff;font:900 14px Orbitron,Arial}#friendsMessages{flex:1;overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:8px}.friend-message{max-width:82%;padding:9px 11px;border-radius:9px;background:#132b43;font-size:13px;overflow-wrap:anywhere}.friend-message.mine{align-self:flex-end;background:#173c51;border:1px solid #3e8797}.friend-message small{display:block;color:#91a9bd;font-size:10px;margin-top:4px}#friendsCompose{display:flex;gap:8px}#friendsCompose input{flex:1;min-width:0;background:#06101f;border:1px solid #31536b;color:#fff;padding:11px;border-radius:6px}#friendsEmpty{margin:auto;text-align:center;color:#9bb3c7;font-size:14px;line-height:1.6}@media(max-width:650px){#friendsPanel{grid-template-columns:1fr;grid-template-rows:44% 56%;height:94vh}#friendsSide{border-right:0;border-bottom:1px solid #28465e}#friendsMain{padding:10px}#friendsSide{padding:10px}}
+  </style>
+  <section id="friendsOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Friends and private chat">
+    <div id="friendsPanel"><aside id="friendsSide"><h2>♧ FRIENDS</h2><input id="friendsSearch" maxlength="16" placeholder="Find player username"><div id="friendsResults"></div><div id="friendsStatus">Sign in to manage friends.</div><h3>FRIEND REQUESTS</h3><div id="friendsIncoming"></div><h3>YOUR FRIENDS</h3><div id="friendsList"></div></aside>
+      <section id="friendsMain"><header><h3 id="friendsChatTitle">PRIVATE CHAT</h3><button id="friendsCloseBtn" type="button">CLOSE ✕</button></header><div id="friendsMessages"><div id="friendsEmpty">Choose a friend to start a private conversation.</div></div><form id="friendsCompose"><input id="friendsMessageInput" maxlength="500" placeholder="Message your friend…" autocomplete="off"><button type="submit">SEND</button></form></section>
+    </div>
+  </section>
 
 </body>
 </html>
