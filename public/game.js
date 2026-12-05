@@ -468,7 +468,7 @@ let matchStartedAt=0, lastSurvivalXpAt=0, speedBoostUntil=0, speedBoostMultiplie
 let editorRenderer=null, editorScene=null, editorCamera=null, editorControls=null, editorWorld=null, editorRaf=0, editorRotation=0;
 let editorDraftObstacles=[], editorDraftBotSpawners=[], editorDraftItemSpawners=[], editorDraftDirty=false, arenaSpawnerGroup=null;
 let worldSeed="NEON-001",worldChunks=new Map(),worldPlacedBlocks=[],worldMaterials=(()=>{try{return {...{wood:0,stone:0,dirt:0,sand:0,crystal:0,coal:0,iron:0,copper:0},...JSON.parse(localStorage.getItem("neonWorldMaterials")||"{}")} }catch{return {wood:0,stone:0,dirt:0,sand:0,crystal:0,coal:0,iron:0,copper:0};}})(),worldBlockMeshes=[];
-let worldMiningHeld=false,worldMineCooldown=0,worldBiomeLabel="PLAINS",worldSelectedBuild="wood",worldCraftingOpen=false;
+let worldMiningHeld=false,worldMineCooldown=0,worldBiomeLabel="PLAINS",worldSelectedBuild="wood",worldCraftingOpen=false,worldClockSeconds=0,worldWasNight=false;
 let worldExpedition=(()=>{try{return {...{mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false},...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} }catch{return {mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false};}})();
 let worldTools=(()=>{try{return {...{axe:false,pickaxe:false,craftingTable:0},...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} }catch{return {axe:false,pickaxe:false,craftingTable:0};}})();
 let mobileModeEnabled=false, mobileLookPointer=null, mobileStickPointer=null, lastHudUpdate=0;
@@ -2380,6 +2380,15 @@ function ensureLobbySparringBot(){
   if(bot){bot.lobbyBot=true;bot.name="LOBBY BOT";bot.hp=3;feed("LOBBY EMPTY · SPARRING BOT JOINED");}
 }
 function updateRoster(){const list=$("rosterList"),count=$("rosterCount");if(!list)return;const players=[{name:$("callsign")?.value||"YOU",local:true},...Array.from(remotes.values()).map(r=>({name:r.name||"PLAYER",speaking:r.speaking}))];list.innerHTML="";players.forEach(p=>{const row=document.createElement("div");row.className="roster-row";const n=document.createElement("span");n.textContent=p.name+(p.local?" · YOU":"");const state=document.createElement("span");state.textContent=p.speaking?"◖))":"";state.style.color="#8dff7a";row.append(n,state);list.append(row);});if(count)count.textContent=players.length;}
+let chatToastTimer=null;
+function showChatNotification(name,message){
+  const toast=$("chatToast");if(!toast)return;
+  const title=document.createElement("strong");title.textContent=`NEW CHAT MESSAGE · ${String(name||"PLAYER").slice(0,24)}`;
+  const body=document.createElement("span");body.textContent=String(message||"").replace(/\s+/g," ").slice(0,180);
+  toast.replaceChildren(title,body);toast.classList.add("show");
+  if(chatToastTimer)clearTimeout(chatToastTimer);
+  chatToastTimer=setTimeout(()=>{toast.classList.remove("show");chatToastTimer=null;},4200);
+}
 function chatLog(message,kind="system"){
   const log=$("chatLog");if(!log)return;const row=document.createElement("div");row.className=`chat-line ${kind}`;row.textContent=message;log.append(row);while(log.children.length>60)log.firstChild.remove();log.scrollTop=log.scrollHeight;
 }
@@ -2452,7 +2461,7 @@ async function connectLAN(){
         updateRoster();
       }
     }
-    if(m.type==="chat"){chatLog(`${m.name}: ${m.text}`,"player");const sender=remotes.get(m.id);if(sender)showRemoteChatBubble(sender,m.text);}
+    if(m.type==="chat"){chatLog(`${m.name}: ${m.text}`,"player");if(m.id!==myId)showChatNotification(m.name,m.text);const sender=remotes.get(m.id);if(sender)showRemoteChatBubble(sender,m.text);}
     if(m.type==="shot-visual")renderRemoteShot(m);
     
     if(m.type==="world-config"&&mode==="world"&&typeof m.seed==="string"){worldSeed=m.seed;worldChunks.clear();updateWorldChunks();}
@@ -3351,7 +3360,13 @@ function findWallContact(entity,radius=BOT_RADIUS,height=1.85){
 }
 function wallJumpBurst(position,color=0x54f6ff){for(let i=0;i<7;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));mesh.position.copy(position);scene.add(mesh);particles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*2.5,(Math.random()-.5)*3),life:.28});}}
 function update(dt){
-  if(mode==="world"){updateWorldChunks();worldMineCooldown=Math.max(0,worldMineCooldown-dt);if(worldMiningHeld&&worldMineCooldown<=0){worldMineOrBuild(false);worldMineCooldown=worldMineInterval();}if(sanity>0)sanity=Math.max(0,sanity-.035*dt);if(sanity<20){pitch=THREE.MathUtils.clamp(pitch+Math.sin(performance.now()*.0017)*.0007,-1.35,1.35);}}
+  if(mode==="world"){
+    updateWorldChunks();worldMineCooldown=Math.max(0,worldMineCooldown-dt);if(worldMiningHeld&&worldMineCooldown<=0){worldMineOrBuild(false);worldMineCooldown=worldMineInterval();}
+    worldClockSeconds+=dt;const worldCycle=worldClockSeconds%240,worldNight=worldCycle>=165;const darkBiome=["DENSE FOREST","TAIGA","SWAMPLAND"].includes(worldBiomeLabel);const worldSanityDrain=(worldNight?.12:.025)*(darkBiome?1.45:1);
+    sanity=Math.max(0,sanity-worldSanityDrain*dt);
+    if(worldNight!==worldWasNight){worldWasNight=worldNight;feed(worldNight?"NIGHTFALL · STAY ALERT · SANITY DRAINS FASTER":"SUNRISE · THE WORLD FEELS SAFER");}
+    if(sanity<20){pitch=THREE.MathUtils.clamp(pitch+Math.sin(performance.now()*.0017)*.0007,-1.35,1.35);}
+  }
   const mechanicTime=performance.now()*.001;
   const nowMs=performance.now();
   const regenLevel=shopUpgradeLevel("nanite_regen");
@@ -3379,7 +3394,12 @@ function update(dt){
   let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
   if(gamepadState.connected&&!chatIsOpenForGamepad()){move.addScaledVector(forward,-gamepadState.moveY);move.addScaledVector(right,gamepadState.moveX);}
   const moving=move.lengthSq()>0,grounded=isPlayerGrounded();
-  if((keys.ShiftLeft||keys.ShiftRight)&&moving){stamina=Math.max(0,stamina-22*dt);}else stamina=Math.min(100,stamina+13*dt);if(stamina<=0&&(keys.ShiftLeft||keys.ShiftRight))player.userData.slideUntil=0;sanity=Math.max(0,Math.min(100,sanity+(grounded?1.6:-.15)*dt));if(sanity<25&&Math.random()<dt*.8){cameraShake=Math.max(cameraShake,.025);}
+  if((keys.ShiftLeft||keys.ShiftRight)&&moving){stamina=Math.max(0,stamina-22*dt);}else stamina=Math.min(100,stamina+13*dt);if(stamina<=0&&(keys.ShiftLeft||keys.ShiftRight))player.userData.slideUntil=0;
+  if(mode==="bots"||mode==="lan"||mode==="potato"){
+    if(health<=35){const danger=1+(35-health)/35;sanity=Math.max(0,sanity-(.28+.62*danger)*dt);}
+    else sanity=Math.min(100,sanity+(grounded?1.35:.2)*dt);
+  }
+  if(sanity<25&&Math.random()<dt*.8){cameraShake=Math.max(cameraShake,.025);}
   if(grounded){player.userData.airSlideJumpsUsed=0;player.userData.doubleJumpStreak=0;}
   // GRAPPLE GRIP: hold right mouse / mobile GRIP near a surface while facing it.
   let gripActive=!!player.userData.gripping;
@@ -3803,7 +3823,7 @@ async function start(which,minigameId=null){
     for(const remote of remotes.values())scene?.remove(remote.group);remotes.clear();
     renderer.domElement.remove();renderer.dispose();renderer=null;scene=null;camera=null;player=null;
   }
-  mode=which;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=getMaxShield();stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
+  mode=which;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldClockSeconds=0;worldWasNight=false;worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=getMaxShield();stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
   $("menu").classList.add("hidden");$("gameUI").classList.remove("hidden");$("gameUI").style.zIndex="1";$("mobileControls").classList.toggle("hidden",!mobileModeEnabled);
   $("minigameEndOverlay").classList.add("hidden");$("minigameHUD").classList.toggle("hidden",!activeMinigame);$("worldMaterials")?.classList.toggle("hidden",which!=="world");
   const modeName=which==="bots"?"BOT SKIRMISH":which==="potato"?"POTATO MODE":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";

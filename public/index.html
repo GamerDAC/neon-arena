@@ -2131,6 +2131,10 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 <style>
 .item-path-section{margin:18px 0;padding:16px;border:1px solid #36517c;border-radius:16px;background:linear-gradient(135deg,#101d38,#11132c)}.item-path-intro{color:#b9c9e6;font-size:13px;line-height:1.55;margin:8px 0 14px}.item-path-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.item-path-card{min-height:142px;padding:13px;border:1px solid #3d5480;border-radius:12px;background:#0b1428;display:flex;flex-direction:column;gap:7px}.item-path-card.current{border-color:#49e6ff;box-shadow:0 0 0 1px #49e6ff55}.item-path-card.done{border-color:#36d98a;background:#10271f}.item-path-card .path-step{font-size:10px;letter-spacing:1.5px;color:#93a9ce;font-weight:900}.item-path-card strong{font-size:14px;color:#fff}.item-path-card small{color:#aebfdd;line-height:1.4;flex:1}.item-path-card button{width:100%;padding:9px;border:0;border-radius:8px;background:#00d957;color:#06170e;font-weight:1000;cursor:pointer}.item-path-card button:disabled{background:#293952;color:#a5b5d0;cursor:not-allowed}.item-path-card .paid-label{color:#ffd36b;font-weight:900;font-size:12px}
 </style>
+
+<style>
+.chat-toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-14px);z-index:10000;width:min(420px,calc(100vw - 28px));padding:12px 16px;border:1px solid #54f6ff;border-radius:12px;background:linear-gradient(135deg,rgba(5,22,39,.97),rgba(10,48,68,.97));box-shadow:0 10px 34px #000b,0 0 18px #54f6ff33;color:#eaffff;font:600 13px/1.4 Arial,sans-serif;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease}.chat-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}.chat-toast strong{display:block;color:#62f5ff;font:800 10px/1.4 Arial,sans-serif;letter-spacing:1.5px;margin-bottom:3px}.chat-toast span{display:block;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2481,6 +2485,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <div id="hitFlash"></div>
     <div id="hint" aria-hidden="true"></div>
     <button id="leaveBtn" type="button">LEAVE MATCH</button>
+  <div id="chatToast" class="chat-toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <button id="chatToggleBtn" type="button" aria-controls="chatPanel" aria-expanded="false">CHAT</button>
   <section id="socialPanel" aria-label="Match chat">
     <div id="chatPanel" aria-hidden="true"><div class="chat-head"><span>MATCH CHAT · T TO OPEN</span><button id="chatCloseBtn" type="button" aria-label="Close chat">×</button></div><div id="chatLog" aria-live="polite"></div><div class="chat-compose"><input id="chatInput" maxlength="240" placeholder="Message your team…" autocomplete="off" enterkeyhint="send"><button id="chatSend" type="button">SEND</button></div></div>

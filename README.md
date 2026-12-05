@@ -1,6 +1,19 @@
-# NEONARENA by GamerDAC v1.9.115
+# NEONARENA by GamerDAC v1.9.117
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.117 chat notifications
+- Added a pop-up notification whenever another player sends a multiplayer chat message.
+- Notifications show the sender and message, appear briefly at the top of the screen, and work in the hosted and standalone browser builds.
+- Your own messages do not trigger notifications.
+
+## v1.9.116 sanity system update
+- World Mode now has a four-minute day/night cycle, with night beginning after 165 seconds and lasting 75 seconds.
+- Sanity drains slowly while exploring, drains faster at night, and drains faster still in DENSE FOREST, TAIGA, and SWAMPLAND biomes.
+- World Mode announces nightfall and sunrise.
+- In regular FPS modes, sanity starts draining when health falls to 35% or lower, with faster loss at critical health. Above 35% health, sanity gradually recovers.
+- Potato Mode uses the same low-health sanity rule without adding expensive visual effects.
+
 
 ## v1.9.115 Potato Mode collision and controls fix
 - Added a dedicated maze-grid collision check for Potato Mode, independent of the regular arena obstacle collision system.
