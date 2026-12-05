@@ -1305,6 +1305,11 @@ html,body{width:100%;height:100%;}
 .forum-thread-detail #forumBackBtn{margin-bottom:10px}
 @media(max-width:600px){.community-forum-overlay{padding:6px}.community-forum-shell{width:100%;height:96vh;padding:14px}.forum-toolbar{flex-direction:column}.community-forum-header h2{font-size:14px}.forum-composer-actions button,.forum-toolbar button{min-height:38px}}
 
+
+  .neon-auth-overlay{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(1,5,16,.96);backdrop-filter:blur(14px)}
+  .neon-auth-overlay.hidden{display:none!important}.neon-auth-card{width:min(440px,96vw);padding:26px;background:linear-gradient(145deg,#09162a,#17102d);border:1px solid #54f6ff99;box-shadow:0 0 55px #54f6ff24;color:#effcff}
+  .neon-auth-kicker{font:800 10px Orbitron;letter-spacing:4px;color:#54f6ff}.neon-auth-card h2{font:900 21px Orbitron;margin:10px 0}.neon-auth-card p{color:#9db5ca;font-size:13px;line-height:1.5}.neon-auth-card label{display:block;margin:13px 0;font:800 9px Orbitron;letter-spacing:1px;color:#b5d4e8}.neon-auth-card input{display:block;width:100%;margin-top:7px;padding:12px;background:#071426;border:1px solid #31516d;color:#fff;border-radius:5px;font:14px Arial}.neon-auth-card button{padding:12px 14px;border:1px solid #54f6ff88;background:#102a40;color:#eaffff;font:800 10px Orbitron;cursor:pointer}.neon-auth-card button.primary{width:100%;margin-top:8px;background:linear-gradient(90deg,#087f9b,#4d36a7);border:0}.neon-auth-card button:disabled{opacity:.55;cursor:wait}.neon-auth-switch{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:16px;font-size:12px;color:#a9bfd1}.neon-auth-message{min-height:20px;margin-top:10px;color:#7ef5b2;font-size:12px;line-height:1.4}.neon-auth-message.error{color:#ff8c9a}.neon-account-badge{position:fixed;right:12px;top:12px;z-index:15000;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#071426dd;border:1px solid #54f6ff66;border-radius:5px;color:#ccefff;font:800 9px Orbitron;max-width:min(420px,90vw)}.neon-account-badge.hidden{display:none!important}.neon-account-badge span{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.neon-account-badge button{padding:5px 8px;background:#192c42;border:1px solid #48627a;color:#fff;font:800 8px Orbitron}
+
 </style>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -2359,6 +2364,23 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       </section>
     </div>
   </section>
+
+
+  <div id="neonAuthOverlay" class="neon-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <form id="neonAuthForm" class="neon-auth-card">
+      <div class="neon-auth-kicker">GAMERDAC · PLAYER ID</div>
+      <h2 id="authTitle">WELCOME BACK, PLAYER</h2>
+      <p>Your NEONARENA account keeps your player profile and progression with you. Sign in or create a free account to enter the grid.</p>
+      <input id="authMode" type="hidden" value="login">
+      <label id="authUsernameField" class="hidden">CALLSIGN / USERNAME<input id="authUsername" maxlength="16" autocomplete="nickname" placeholder="Your player name"></label>
+      <label>EMAIL<input id="authEmail" type="email" maxlength="254" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>PASSWORD<input id="authPassword" type="password" minlength="8" maxlength="128" required autocomplete="current-password" placeholder="At least 8 characters"></label>
+      <button id="authSubmitBtn" class="primary" type="submit">SIGN IN</button>
+      <div id="authMessage" class="neon-auth-message" role="status" aria-live="polite"></div>
+      <div class="neon-auth-switch"><span id="authSwitchText">New to NEONARENA?</span><button id="authSwitchBtn" type="button">CREATE ACCOUNT</button></div>
+    </form>
+  </div>
+  <div id="neonAccountBadge" class="neon-account-badge hidden"><span id="neonAccountEmail">SIGNED IN</span><button id="neonSignOutBtn" type="button">SIGN OUT</button></div>
 
 </body>
 </html>

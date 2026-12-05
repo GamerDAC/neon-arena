@@ -54,6 +54,180 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+const SUPABASE_URL = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || "";
+const supabaseConfigured = !!(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && SUPABASE_SECRET_KEY);
+const wsTickets = new Map();
+const activeAccountSockets = new Map();
+const activePlaySessions = new Map();
+async function supabaseAuthRequest(pathname, body) {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error("Supabase authentication is not configured on the game server.");
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/${pathname}`, {
+    method: "POST", headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}), signal: AbortSignal.timeout(15000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || `Supabase authentication failed (${response.status}).`);
+  return data;
+}
+async function verifySupabaseToken(token) {
+  if (!supabaseConfigured || !token) return null;
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user && /^[0-9a-f-]{36}$/i.test(user.id || "") ? user : null;
+}
+async function supabaseAdmin(pathname, options = {}) {
+  if (!supabaseConfigured) throw new Error("Supabase server credentials are missing in Render Environment.");
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`, {
+    ...options,
+    headers: { apikey: SUPABASE_SECRET_KEY, "Content-Type": "application/json", ...(options.headers || {}) },
+    signal: AbortSignal.timeout(15000)
+  });
+  const text = await response.text();
+  const data = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
+  if (!response.ok) throw new Error(data?.message || data?.hint || `Supabase database request failed (${response.status}).`);
+  return data;
+}
+function bearerToken(req) {
+  const match = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : "";
+}
+async function authenticatedUser(req) { return verifySupabaseToken(bearerToken(req)); }
+async function handleAuthApi(req, res, clean) {
+  try {
+    if (req.method === "POST" && clean === "/api/auth/signup") {
+      const body = await readJsonBody(req, 5000);
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const username = String(body.username || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { error: "Enter a valid email address." });
+      if (password.length < 8) return json(res, 400, { error: "Your password must be at least 8 characters." });
+      if (!/^[A-Za-z0-9 _-]{3,16}$/.test(username)) return json(res, 400, { error: "Username must be 3–16 characters using letters, numbers, spaces, _ or -." });
+      const data = await supabaseAuthRequest("signup", { email, password, data: { username } });
+      if (data.user?.id) {
+        await supabaseAdmin(`player_profiles?on_conflict=user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: data.user.id, username }) });
+      }
+      return json(res, 200, data);
+    }
+    if (req.method === "POST" && clean === "/api/auth/login") {
+      const body = await readJsonBody(req, 5000);
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!email || !password) return json(res, 400, { error: "Enter your email and password." });
+      return json(res, 200, await supabaseAuthRequest("token?grant_type=password", { email, password }));
+    }
+    if (req.method === "POST" && clean === "/api/auth/refresh") {
+      const body = await readJsonBody(req, 3000);
+      if (!body.refresh_token) return json(res, 400, { error: "Session refresh token is missing." });
+      return json(res, 200, await supabaseAuthRequest("token?grant_type=refresh_token", { refresh_token: body.refresh_token }));
+    }
+    if (req.method === "GET" && clean === "/api/auth/me") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Your confirmation session is invalid or expired." });
+      return json(res, 200, { user });
+    }
+    if (req.method === "POST" && clean === "/api/auth/ws-ticket") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Your session expired. Sign in again." });
+      const ticket = crypto.randomBytes(32).toString("base64url");
+      wsTickets.set(ticket, { userId: user.id, expiresAt: Date.now() + 30000 });
+      return json(res, 200, { ticket });
+    }
+    if (req.method === "GET" && clean === "/api/player/load") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Please sign in again." });
+      const [saves, profiles] = await Promise.all([
+        supabaseAdmin(`player_saves?user_id=eq.${user.id}&select=*`),
+        supabaseAdmin(`player_profiles?user_id=eq.${user.id}&select=username`)
+      ]);
+      return json(res, 200, { save: saves?.[0] || null, profile: profiles?.[0] || null });
+    }
+    if (req.method === "POST" && clean === "/api/player/save") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Please sign in again." });
+      const body = await readJsonBody(req, 60000);
+      const safeInt = (v, max = 1000000000) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+      const careerProfile = {
+        tokens: safeInt(body.tokens, 100000000),
+        unlockedWeapons: Array.isArray(body.unlockedWeapons) ? body.unlockedWeapons.filter(x => typeof x === "string").slice(0, 40) : [],
+        equippedWeaponId: String(body.equippedWeaponId || "pulse").slice(0, 40),
+        consumables: body.consumables && typeof body.consumables === "object" ? body.consumables : {},
+        quickSlots: Array.isArray(body.quickSlots) ? body.quickSlots.slice(0, 12) : [],
+        careerProfile: body.careerProfile && typeof body.careerProfile === "object" ? body.careerProfile : {}
+      };
+      await supabaseAdmin("player_saves?on_conflict=user_id", {
+        method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ user_id: user.id, coins: safeInt(body.coins), total_xp: safeInt(body.xp), career_profile: careerProfile })
+      });
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && clean === "/api/player/session/start") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Please sign in again." });
+      const bans = await supabaseAdmin(`player_bans?user_id=eq.${user.id}&select=reason,expires_at&order=created_at.desc&limit=5`);
+      const activeBan = (bans || []).find(b => !b.expires_at || new Date(b.expires_at).getTime() > Date.now());
+      if (activeBan) return json(res, 403, { error: `Account suspended: ${String(activeBan.reason || "Policy violation").slice(0, 80)}` });
+      const existing = activePlaySessions.get(user.id);
+      if (existing && Date.now() - existing.lastHeartbeatAt < 90000) return json(res, 409, { error: "This account already has an active game session in another tab or device." });
+      if (existing?.timer) clearInterval(existing.timer);
+      const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10); };
+      const month = monthStart();
+      const rows = await supabaseAdmin(`monthly_playtime?user_id=eq.${user.id}&month_start=eq.${month}&select=minutes_used`);
+      const used = Number(rows?.[0]?.minutes_used || 0);
+      if (used >= 30000) return json(res, 403, { error: "You have reached your 500-hour monthly playtime limit. You can play again next month." });
+      const session = { userId: user.id, lastHeartbeatAt: Date.now(), blocked: false, error: false, warned: used >= 27000, timer: null };
+      session.timer = setInterval(async () => {
+        if (Date.now() - session.lastHeartbeatAt > 90000) {
+          clearInterval(session.timer);
+          if (activePlaySessions.get(user.id) === session) activePlaySessions.delete(user.id);
+          return;
+        }
+        try {
+          const currentMonth = monthStart();
+          const currentRows = await supabaseAdmin(`monthly_playtime?user_id=eq.${user.id}&month_start=eq.${currentMonth}&select=minutes_used`);
+          const current = Number(currentRows?.[0]?.minutes_used || 0);
+          if (current >= 30000) { session.blocked = true; return; }
+          const next = Math.min(30000, current + 1);
+          await supabaseAdmin("monthly_playtime?on_conflict=user_id,month_start", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: user.id, month_start: currentMonth, minutes_used: next }) });
+          if (next >= 27000) session.warned = true;
+          if (next >= 30000) session.blocked = true;
+        } catch (error) { console.error("Playtime meter update failed:", error.message); session.error = true; }
+      }, 60000);
+      activePlaySessions.set(user.id, session);
+      return json(res, 200, { ok: true, minutesUsed: used, warning: used >= 27000 });
+    }
+    if (req.method === "POST" && clean === "/api/player/session/heartbeat") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Please sign in again." });
+      const session = activePlaySessions.get(user.id);
+      if (!session) return json(res, 409, { error: "Your play session expired. Return to the menu and start again." });
+      if (session.blocked) return json(res, 403, { error: "You have reached your 500-hour monthly playtime limit." });
+      if (session.error) return json(res, 503, { error: "Monthly playtime verification is unavailable. Gameplay is paused until tracking is restored." });
+      session.lastHeartbeatAt = Date.now();
+      const monthStart = (() => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10); })();
+      const rows = await supabaseAdmin(`monthly_playtime?user_id=eq.${user.id}&month_start=eq.${monthStart}&select=minutes_used`);
+      const used = Number(rows?.[0]?.minutes_used || 0);
+      return json(res, 200, { ok: true, minutesUsed: used, warning: used >= 27000 });
+    }
+    if (req.method === "POST" && clean === "/api/player/session/end") {
+      const user = await authenticatedUser(req);
+      if (!user) return json(res, 401, { error: "Please sign in again." });
+      const session = activePlaySessions.get(user.id);
+      if (session) { clearInterval(session.timer); activePlaySessions.delete(user.id); }
+      return json(res, 200, { ok: true });
+    }
+    return json(res, 404, { error: "Authentication endpoint not found." });
+  } catch (error) {
+    console.error("Supabase API error:", error.message);
+    return json(res, 400, { error: error.message || "Supabase request failed." });
+  }
+}
+
 const HOMES_FILE = path.join(DATA_DIR, "homes.json");
 let sharedHomes = [];
 try { const stored = JSON.parse(fs.readFileSync(HOMES_FILE, "utf8")); if (Array.isArray(stored)) sharedHomes = stored; } catch {}
@@ -437,7 +611,8 @@ const server = http.createServer((req, res) => {
   try { clean = decodeURIComponent((req.url || "/").split("?")[0]); }
   catch { res.writeHead(400); return res.end("Bad request"); }
 
-  if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena" });
+  if (req.method === "GET" && clean === "/health") return json(res, 200, { ok: true, service: "neon-arena", supabaseConfigured });
+  if (clean.startsWith("/api/auth/") || clean.startsWith("/api/player/")) return void handleAuthApi(req, res, clean);
   if (clean.startsWith("/api/forum/")) return void handleForum(req,res,clean,new URL(req.url,`http://${req.headers.host||"localhost"}`)).catch(error=>{
     console.error("Forum API error:",error.message);
     if(!res.headersSent)json(res,500,{error:"Community forum error. Please try again shortly."});
@@ -658,7 +833,29 @@ function broadcast(payload, except = null, roomCode = null) {
     }
   }
 }
-wss.on("connection", (ws, req) => {
+wss.on("connection", async (ws, req) => {
+  let authTicket = "";
+  try { authTicket = new URL(req.url || "/", "http://localhost").searchParams.get("ticket") || ""; } catch {}
+  const ticketData = wsTickets.get(authTicket);
+  wsTickets.delete(authTicket);
+  if (!ticketData || ticketData.expiresAt < Date.now() || !supabaseConfigured) {
+    ws.close(1008, "Sign in to your NEONARENA account before joining online.");
+    return;
+  }
+  const userId = ticketData.userId;
+  if (activeAccountSockets.has(userId)) {
+    ws.close(1008, "This account is already connected in another game session.");
+    return;
+  }
+  try {
+    const bans = await supabaseAdmin(`player_bans?user_id=eq.${userId}&select=reason,expires_at&order=created_at.desc&limit=5`);
+    const activeBan = (bans || []).find(b => !b.expires_at || new Date(b.expires_at).getTime() > Date.now());
+    if (activeBan) { ws.close(1008, `Account suspended: ${String(activeBan.reason || "Policy violation").slice(0, 100)}`); return; }
+  } catch (error) {
+    console.error("Account security check failed:", error.message);
+    ws.close(1011, "Account security check is temporarily unavailable. Try again shortly.");
+    return;
+  }
   let requestedRoom = "LOBBY";
   try { requestedRoom = normalizeRoomCode(new URL(req.url || "/", "http://localhost").searchParams.get("room")); } catch { /* Keep the default room. */ }
   const roomSize = [...players.values()].filter(player => player.roomCode === requestedRoom).length;
@@ -667,6 +864,7 @@ wss.on("connection", (ws, req) => {
     ws.close(1013, roomSize >= MAX_PLAYERS_PER_ROOM ? `Room is full (maximum ${MAX_PLAYERS_PER_ROOM} players).` : "The server is at capacity. Try again later.");
     return;
   }
+  activeAccountSockets.set(userId, ws);
 
   const id = crypto.randomBytes(5).toString("hex");
   const initialName = names[Math.floor(Math.random() * names.length)];
@@ -686,6 +884,7 @@ wss.on("connection", (ws, req) => {
   ws.lastTagAt = 0;
   ws.lastChatAt = 0;
   ws.cheatStrikes = 0;
+  ws.accountUserId = userId;
 
   ws.send(JSON.stringify({
     type: "welcome",
@@ -786,16 +985,6 @@ wss.on("connection", (ws, req) => {
       } else {
         ws.send(JSON.stringify({type:"shot-miss"}));
       }
-    } else if (msg.type === "tag" && typeof msg.target === "string") {
-      const now = Date.now();
-      // Basic server-side rate limit and room membership validation for combat events.
-      if (now - ws.lastTagAt < 110) return;
-      const target = players.get(msg.target);
-      if (!target || target.id === id || target.roomCode !== requestedRoom) return;
-      ws.lastTagAt = now;
-      const damage = Number.isFinite(msg.damage) ? Math.max(1, Math.min(5, Math.round(msg.damage))) : 1;
-      broadcast({ type: "tag", from: id, fromName: current.name, target: msg.target, damage }, null, requestedRoom);
-      ws.send(JSON.stringify({ type: "tag-confirm", target: msg.target, targetName: target.name, damage }));
     } else if (msg.type === "grenade" && msg.position) {
       const now = Date.now();
       if (now - ws.lastGrenadeAt < 850) return;
@@ -830,6 +1019,7 @@ wss.on("connection", (ws, req) => {
   });
 
   ws.on("close", () => {
+    if (activeAccountSockets.get(userId) === ws) activeAccountSockets.delete(userId);
     players.delete(id);
     currentMusic.delete(id);
     const roomStillOccupied = [...players.values()].some(player => player.roomCode === requestedRoom);

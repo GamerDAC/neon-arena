@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { initNeonAuth, getNeonAuthToken, saveNeonPlayerData, startNeonPlaySession, endNeonPlaySession } from "./auth.js";
 
 const IS_STANDALONE = location.protocol === "file:" || window.NEON_STANDALONE === true || new URLSearchParams(location.search).has("standalone");
 const $ = (id) => document.getElementById(id);
+await initNeonAuth();
 const TUTORIAL_KEY="neonArenaTutorialSeen";
 function showFirstPlayTutorial(){
   let seen=false;try{seen=localStorage.getItem(TUTORIAL_KEY)==="1";}catch{}
@@ -582,7 +584,7 @@ const WEAPON_CATALOG={
 };
 if(!unlockedWeapons.includes("pulse"))unlockedWeapons.unshift("pulse");
 if(!WEAPON_CATALOG[equippedWeaponId]||!unlockedWeapons.includes(equippedWeaponId))equippedWeaponId="pulse";
-function saveWallet(){try{localStorage.setItem("neonArenaCoins",String(coins));localStorage.setItem("neonArenaTokens",String(tokens));localStorage.setItem("neonArenaXP",String(xp));localStorage.setItem("neonArenaWeapons",JSON.stringify(unlockedWeapons));localStorage.setItem("neonArenaEquippedWeapon",equippedWeaponId);localStorage.setItem("neonArenaConsumables",JSON.stringify(consumables));localStorage.setItem("neonArenaQuickSlots",JSON.stringify(quickSlots));}catch{}}
+function saveWallet(){try{localStorage.setItem("neonArenaCoins",String(coins));localStorage.setItem("neonArenaTokens",String(tokens));localStorage.setItem("neonArenaXP",String(xp));localStorage.setItem("neonArenaWeapons",JSON.stringify(unlockedWeapons));localStorage.setItem("neonArenaEquippedWeapon",equippedWeaponId);localStorage.setItem("neonArenaConsumables",JSON.stringify(consumables));localStorage.setItem("neonArenaQuickSlots",JSON.stringify(quickSlots));}catch{};saveNeonPlayerData({coins,tokens,xp,unlockedWeapons,equippedWeaponId,consumables,quickSlots,careerProfile});}
 function xpRequiredForLevel(level){return 100+(Math.max(1,level)-1)*50;}
 function getProgressState(){let level=1,remaining=xp;while(remaining>=xpRequiredForLevel(level)&&level<9999){remaining-=xpRequiredForLevel(level);level++;}return {level,current:remaining,needed:xpRequiredForLevel(level)};}
 function updateProgressUI(){
@@ -2091,7 +2093,7 @@ function sendChat(){
   // Sending always dismisses chat immediately. Click the CHAT button or press T to reopen.
   setChatOpen(false);
 }
-function connectLAN(){
+async function connectLAN(){
   if(typeof WebSocket==="undefined"){feed("This browser does not support multiplayer sockets.");return;}
   let targetUrl;
   try{
@@ -2104,7 +2106,13 @@ function connectLAN(){
     }
     else if(location.protocol==="http:"||location.protocol==="https:"){const parsed=new URL(location.href);parsed.protocol=location.protocol==="https:"?"wss:":"ws:";parsed.search="";parsed.hash="";parsed.searchParams.set("room",multiplayerConfig.roomCode||"LOBBY");targetUrl=parsed.toString();}
     else throw new Error("Enter the public game server address to play online from the standalone HTML.");
-    socket=new WebSocket(targetUrl);
+    const authToken=getNeonAuthToken();
+    if(!authToken)throw new Error("Sign in to your NEONARENA account before playing online.");
+    const ticketResponse=await fetch("/api/auth/ws-ticket",{method:"POST",headers:{Authorization:`Bearer ${authToken}`}});
+    const ticketData=await ticketResponse.json().catch(()=>({}));
+    if(!ticketResponse.ok||!ticketData.ticket)throw new Error(ticketData.error||"Could not authorize your online session. Please sign in again.");
+    const authenticatedUrl=new URL(targetUrl);authenticatedUrl.searchParams.set("ticket",ticketData.ticket);
+    socket=new WebSocket(authenticatedUrl.toString());
   }catch(error){feed(error.message||"Could not open a multiplayer connection.");if($("roomStatus"))$("roomStatus").textContent=error.message||"Connection failed.";return;}
   socket.onopen=()=>{
     feed(`Connected · ROOM ${multiplayerConfig.roomCode}`);if($("roomStatus"))$("roomStatus").textContent=`Connected to room ${multiplayerConfig.roomCode}. Share the room code with friends.`;
@@ -3282,11 +3290,11 @@ function finishMiniGame(won,detail=""){
   $("minigameEndDetail").textContent=`${resultDetail} +${coinReward} COINS · +${xpReward} XP`;
   $("minigameEndOverlay").classList.remove("hidden");document.exitPointerLock?.();
 }
-function startMiniGame(id){
+async function startMiniGame(id){
   const config=MINIGAME_CONFIG[id];if(!config)return;
   lastMinigameId=id;
   if(id==="parkour-run"){if(!parkourPreviousArena)parkourPreviousArena=cloneArena(selectedArena);selectedArena=makeParkourChallengeArena();}
-  const gameMode=id==="parkour-run"?"parkour":"bots";start(gameMode,id);
+  const gameMode=id==="parkour-run"?"parkour":"bots";await start(gameMode,id);
   if(!running)return;
   minigameStartAt=performance.now();minigameTimeLimit=config.duration;minigameProgress=0;minigameFinished=false;pauseStartedAt=0;
   $("minigameHUD").classList.remove("hidden");$("minigameEndOverlay").classList.add("hidden");updateMinigameHUD(minigameStartAt);
@@ -3295,7 +3303,8 @@ function startMiniGame(id){
   else feed("BOT BLITZ · TAKE DOWN 12 BOTS");
 }
 
-function start(which,minigameId=null){
+async function start(which,minigameId=null){
+  if(!(await startNeonPlaySession()))return;
   requestedCallsign=(($("callsign")?.value||"PLAYER").trim()||"PLAYER").slice(0,14);
   if(renderer){
     if(socket){stopAnnouncingMusic();socket.close();socket=null;}
@@ -3314,7 +3323,7 @@ function start(which,minigameId=null){
   try{
     buildArena();updateHealth();clock.start();
   }catch(error){
-    running=false;activeMinigame=null;minigameFinished=false;
+    endNeonPlaySession();running=false;activeMinigame=null;minigameFinished=false;
     if(renderer){renderer.domElement.remove();renderer.dispose();renderer=null;}
     scene=null;camera=null;player=null;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];itemSpawners=[];$("minigameHUD").classList.add("hidden");
     $("gameUI").classList.add("hidden");$("menu").classList.remove("hidden");
@@ -3326,7 +3335,7 @@ function start(which,minigameId=null){
   showFirstPlayTutorial();
   if($("hint"))$("hint").style.display="none";
 }
-function stop(){gripHeld=false;$("touchGrip")?.classList.remove("is-held");worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
+function stop(){endNeonPlaySession();gripHeld=false;$("touchGrip")?.classList.remove("is-held");worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
   running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;
   clearParkourCheckpoints();if(parkourPreviousArena){selectedArena=parkourPreviousArena;parkourPreviousArena=null;updateActiveArenaLabel();}
   $("minigameHUD").classList.add("hidden");$("minigameEndOverlay").classList.add("hidden");cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");
@@ -3563,4 +3572,8 @@ function initCommunityForum(){
   });
 }
 
+window.addEventListener("neon-playtime-warning",event=>{const used=Number(event.detail?.minutesUsed)||27000;const remaining=Math.max(0,Math.floor((30000-used)/60));feed(`PLAYTIME NOTICE · ${remaining} HOURS REMAINING THIS MONTH`);});
+window.addEventListener("neon-playtime-blocked",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");});
+window.addEventListener("neon-playtime-limit",event=>{alert(event.detail?.message||"Your monthly playtime limit has been reached.");stop();});
+window.addEventListener("neon-auth-signout",()=>{if(socket&&socket.readyState<2)socket.close(1000,"Player signed out.");stop();});
 initCommunityForum();
