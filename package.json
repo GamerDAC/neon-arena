@@ -1,8 +1,8 @@
 {
   "name": "neonarena-by-gamerdac",
-  "version": "1.9.79",
+  "version": "1.9.82",
   "private": true,
-  "description": "NEONARENA by GamerDAC FPS with Supabase accounts, main-menu shop, private admin testing, currency bundles, seasonal shop pass, and bot-match shop promotions",
+  "description": "NEONARENA by GamerDAC FPS with expanded permanent shop upgrades and detailed tactical character models",
   "scripts": {
     "start": "node server.js"
   },

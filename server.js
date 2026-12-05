@@ -1043,7 +1043,7 @@ wss.on("connection", async (ws, req) => {
         if (miss <= 1.15) { best=target; bestAlong=along; }
       }
       if (best) {
-        const damage = Number.isFinite(msg.damage) ? Math.max(1, Math.min(5, Math.round(msg.damage))) : 1;
+        const damage = Number.isFinite(msg.damage) ? Math.max(1, Math.min(5, Math.round(msg.damage * 100) / 100)) : 1;
         broadcast({ type:"tag", from:id, fromName:current.name, target:best.id, damage }, null, requestedRoom);
         ws.send(JSON.stringify({type:"tag-confirm",target:best.id,targetName:best.name,damage}));
       } else {

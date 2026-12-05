@@ -1,12 +1,11 @@
 const SESSION_KEY = "neonArenaSupabaseSessionV1";
 const $auth = id => document.getElementById(id);
 let session = null;
-let readyResolve;
+const authWaiters = [];
 let playHeartbeatTimer = null;
 let playtimeWarned = false;
 let playSessionActive = false;
 let shopTestAdmin = false;
-const ready = new Promise(resolve => { readyResolve = resolve; });
 
 function authMessage(message, isError = false) {
   const node = $auth("authMessage");
@@ -18,12 +17,33 @@ function storeSession(value) {
   session = { ...value, expires_at: value.expires_at || (value.expires_in ? Math.floor(Date.now() / 1000) + Number(value.expires_in) : undefined) };
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(value)); } catch {}
   updateAccountBadge();
+  syncAccountCallsign();
+}
+function resolveAuthWaiters(result) {
+  while (authWaiters.length) {
+    try { authWaiters.shift()(!!result); } catch {}
+  }
+}
+function syncAccountCallsign(username = "") {
+  const field = $auth("callsign");
+  const label = $auth("callsignField") || field?.closest("label");
+  if (!field || !label) return;
+  const accountName = String(username || session?.user?.user_metadata?.username || "").trim();
+  if (session?.access_token) {
+    if (accountName) field.value = accountName.slice(0, 14);
+    label.classList.add("hidden");
+    field.readOnly = true;
+  } else {
+    label.classList.remove("hidden");
+    field.readOnly = false;
+  }
 }
 function clearSession() {
   session = null;
   shopTestAdmin = false;
   try { localStorage.removeItem(SESSION_KEY); } catch {}
   updateAccountBadge();
+  syncAccountCallsign();
 }
 function updateAccountBadge() {
   const badge = $auth("neonAccountBadge");
@@ -74,6 +94,10 @@ async function restoreSession() {
 async function loadPlayerData() {
   if (!session?.access_token) return;
   const data = await api("/api/player/load", undefined, session.access_token);
+  if (data?.profile?.username) {
+    localStorage.setItem("neonArenaAccountUsername", data.profile.username);
+    syncAccountCallsign(data.profile.username);
+  } else syncAccountCallsign();
   if (!data?.save) {
     localStorage.setItem("neonArenaCoins", "0");
     localStorage.setItem("neonArenaXP", "0");
@@ -92,11 +116,6 @@ async function loadPlayerData() {
   set("neonArenaConsumables", extra.consumables ?? {});
   set("neonArenaQuickSlots", extra.quickSlots ?? []);
   if (extra.careerProfile) set("neonArenaCareerProfileV1", extra.careerProfile);
-  if (data.profile?.username) {
-    localStorage.setItem("neonArenaAccountUsername", data.profile.username);
-    const callsign = $auth("callsign");
-    if (callsign && (!callsign.value || callsign.value === "PLAYER")) callsign.value = data.profile.username;
-  }
 }
 let saveTimer = null;
 function savePlayerData(payload) {
@@ -147,13 +166,14 @@ async function submitAuth(event) {
     await refreshShopTestAdmin();
     authMessage("Signed in. Welcome to the arena!");
     hideAuth();
-    readyResolve(true);
+    window.dispatchEvent(new Event("neon-auth-ready"));
+    resolveAuthWaiters(true);
   } catch (error) {
     authMessage(error.message || "Could not sign in.", true);
   } finally { button.disabled = false; }
 }
 export async function startNeonPlaySession() {
-  if (!session?.access_token) return false;
+  if (!session?.access_token) return true;
   if (playSessionActive) return true;
   try {
     const result = await api("/api/player/session/start", {}, session.access_token);
@@ -192,13 +212,15 @@ export async function endNeonPlaySession() {
 export async function initNeonAuth() {
   $auth("neonAuthForm")?.addEventListener("submit", submitAuth);
   $auth("authSwitchBtn")?.addEventListener("click", () => setMode($auth("authMode").value === "login" ? "register" : "login"));
+  $auth("authCancelBtn")?.addEventListener("click", () => { hideAuth(); resolveAuthWaiters(false); });
   $auth("neonSignOutBtn")?.addEventListener("click", async () => {
     await endNeonPlaySession();
-    window.dispatchEvent(new Event("neon-auth-signout"));
     clearSession();
-    showAuth();
+    window.dispatchEvent(new Event("neon-auth-signout"));
+    hideAuth();
     setMode("login");
-    authMessage("You have signed out.");
+    resolveAuthWaiters(false);
+    authMessage("You have signed out. You can continue playing offline.");
   });
   setMode("login");
   // Supabase email confirmation returns tokens in the URL fragment.
@@ -213,17 +235,25 @@ export async function initNeonAuth() {
       await loadPlayerData();
       await refreshShopTestAdmin();
       hideAuth();
-      readyResolve(true);
+      resolveAuthWaiters(true);
       return true;
     }
   } catch (error) { authMessage(error.message || "Email confirmation could not be completed. Please sign in.", true); }
   if (await restoreSession()) {
     hideAuth();
-    readyResolve(true);
     return true;
   }
+  // Do not interrupt guests at startup. Only online matchmaking requests authentication.
+  hideAuth();
+  syncAccountCallsign();
+  return false;
+}
+export function requireNeonAuth() {
+  if (session?.access_token) return Promise.resolve(true);
+  setMode("login");
+  authMessage("Sign in or create a free account to play online.");
   showAuth();
-  return ready;
+  return new Promise(resolve => authWaiters.push(resolve));
 }
 export function getNeonAuthToken() { return session?.access_token || ""; }
 export function isNeonShopTestAdmin() { return shopTestAdmin; }

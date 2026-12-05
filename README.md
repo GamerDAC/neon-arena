@@ -1,4 +1,23 @@
-# NEONARENA by GamerDAC v1.9.79
+# NEONARENA by GamerDAC v1.9.82
+
+## v1.9.82 guest offline play, online sign-in, and weapon model pass
+
+- Guest players can launch bot matches, offline minigames, and offline World Mode without an account. Signed-in players can connect World Mode to the shared server. Offline progress remains on that browser/device unless the player signs in.
+- Authentication is requested only when a player chooses an online room or default online lobby. The sign-in panel can be cancelled to return to the menu.
+- Signed-in players no longer see or edit the separate menu callsign field. Their registered account username is used as their callsign; guests retain the editable callsign field.
+- Rebuilt first-person and third-person rifles with bevelled receiver silhouettes, tapered handguards, machined barrel and muzzle details, shaped stock and grip, optics, rails, fasteners, and energy-cell accents instead of a stack of plain rectangles.
+- Kept the existing tactical avatar rig and shop/admin testing tools. Admin eligibility is checked dynamically after a user signs in.
+- No Xsolla checkout or real-money charging is enabled. Online multiplayer still requires an authenticated account.
+
+## v1.9.80 Shop refresh
+
+- Removed the Bot Difficulty setting and its Easy/Normal/Hard selector. Bot matches now use one consistent default AI tuning.
+- Renamed the player-facing Armory label to Shop across the main menu, match HUD, and help text.
+- Added a main-menu Shop promo strip highlighting the $29.99 current-season pass, coin bundles, and premium tokens.
+- Added three shop highlight tiles for bundle value, season-pass benefits, and earning coins through gameplay.
+- Replaced misleading "limited-time" promotional wording with a factual featured-shop label. No fake countdowns or scarcity claims are used.
+- Existing test-mode checkout and admin test controls remain unchanged. Xsolla is not connected and no real payments are processed.
+
 
 ## v1.9.79 timed shop promotions and Season Pass price
 
@@ -11,13 +30,13 @@
 
 NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a community forum.
 
-## v1.9.75 main-menu shop access
+## Earlier main-menu shop access
 
-Adds a prominent **OPEN SHOP** button to the main menu. The existing Armory overlay can now be opened before starting a match, and the admin test-wallet controls appear inside it only when `NEONARENA_SHOP_TEST_MODE=true` and the signed-in account matches `NEONARENA_ADMIN_EMAILS` or `NEONARENA_ADMIN_USER_IDS`. This remains a test interface for the existing Armory, not the planned Xsolla store.
+Adds a prominent **OPEN SHOP** button to the main menu. The existing Shop overlay can now be opened before starting a match, and the admin test-wallet controls appear inside it only when `NEONARENA_SHOP_TEST_MODE=true` and the signed-in account matches `NEONARENA_ADMIN_EMAILS` or `NEONARENA_ADMIN_USER_IDS`. This remains a test interface for the existing Shop, not the planned Xsolla store.
 
 ## v1.9.74 private admin shop-test update
 
-This build adds a private, server-verified shop test panel for the allowlisted administrator account. It can grant test coins/tokens or reset the test wallet so the existing armory can be exercised without a payment provider. It does not connect Xsolla or charge real money.
+This build adds a private, server-verified shop test panel for the allowlisted administrator account. It can grant test coins/tokens or reset the test wallet so the existing Shop can be exercised without a payment provider. It does not connect Xsolla or charge real money.
 
 ### Enable the private admin tools
 
@@ -30,7 +49,7 @@ In Render → your NEONARENA web service → Environment, add:
 
 You can alternatively set `NEONARENA_ADMIN_USER_IDS` to a comma-separated list of Supabase Auth user UUIDs. The admin panel is hidden unless test mode is enabled and the signed-in account matches an allowlist entry. The server independently checks the session and allowlist on every admin request. Do not add these settings to a public repository.
 
-The admin panel appears inside the in-game Armory and offers +25K, +100K, +1M coins, +100, +1K tokens, and a reset button. Test wallet changes are written to the signed-in account in Supabase and recorded in `security_events` where logging is available.
+The admin panel appears inside the in-game Shop and offers +25K, +100K, +1M coins, +100, +1K tokens, and a reset button. Test wallet changes are written to the signed-in account in Supabase and recorded in `security_events` where logging is available.
 
 **Important:** Keep this test mode enabled only on your private testing deployment. Turn it off or remove the admin allowlist before opening the game to the public. The test tools are not a real checkout flow and do not implement the planned Xsolla store, mystery crates, or premium upgrades.
 
