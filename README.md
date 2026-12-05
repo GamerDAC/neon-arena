@@ -1,6 +1,10 @@
-# NEONARENA by GamerDAC v1.9.109
+# NEONARENA by GamerDAC v1.9.110
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.110 Menu layout
+- Moved **PLAY VS BOTS** directly below **JOIN DEFAULT LOBBY** on the main menu.
+- Applied the same button order to the standalone browser build.
 
 ## v1.9.109 Roblox-inspired World Mode visuals
 - Refreshed World Mode with brighter, more playful biome colors and colorful block-built village houses.
