@@ -1,4 +1,4 @@
-# NEONARENA by GamerDAC v1.9.66 — Online FPS + Arena Studio
+# NEONARENA by GamerDAC v1.9.68 — Online FPS + Arena Studio
 
 NEONARENA by GamerDAC is a browser-based 3D first-person arena prototype with solo bot matches, room-code LAN/internet multiplayer, persistent XP progression, unlockable weapons, optional soundtrack playback, live in-game web search, public general-file discovery/downloads, shared LAN files, and a custom arena creator.
 
@@ -48,7 +48,8 @@ After deployment, use **PLAY VS BOTS** for a bot match. For an online match, cho
 - Left click: fire energy projectiles
 - Space: jump (higher jump arc; jump pads launch even higher)
 - 1–5: equip an unlocked weapon
-- Escape: pause or resume the match (closes an open armory first); P also toggles pause. Escape no longer serves as the normal mouse-release control.
+- Escape: closes chat first when chat is open; otherwise pauses or resumes the match (and closes an open armory first). P also toggles pause.
+- Chat: press T or CHAT to open; press Enter to send and immediately close chat; press Escape or × to close without sending.
 - Leave Match: return to menu
 
 Click inside the arena to lock the mouse. The Leave Match button releases it.
@@ -367,7 +368,7 @@ The game is branded as **NEONARENA by GamerDAC** throughout the player-facing in
 - Redesigned **JOIN DEFAULT LOBBY** as a large, full-width green main action.
 
 
-## v1.9.66 guest access and free hosting
+## v1.9.68 guest access and free hosting
 
 - Removed the GamerDAC account registration, login, logout, and mandatory account checks. All game modes, including bot matches, are available immediately.
 - Removed PostgreSQL from the runtime dependencies and removed the database resource and database environment variables from `render.yaml`.
@@ -375,3 +376,9 @@ The game is branded as **NEONARENA by GamerDAC** throughout the player-facing in
 - Kept the community forum available without accounts by using player callsigns. Forum content is held in memory and is not durable across server restarts.
 - Added room-authoritative duplicate callsign handling. When multiple players in a room choose the same callsign, all are assigned numbered names, such as `EPICGAMER1`, `EPICGAMER2`, and so on.
 - Render free hosting still has its own service limits and may spin down when idle. This version does not require a paid Postgres database.
+
+
+## v1.9.68 inventory and chat controls
+
+- Chat button is paired next to the inventory button on desktop and beside the mobile bag control.
+- Reworked the inventory into a Minecraft-inspired, pixel-beveled 9-column item grid with 27 storage cells, weapon slots, and a quick bar.

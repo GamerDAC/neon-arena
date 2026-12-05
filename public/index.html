@@ -1947,7 +1947,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 @media(max-width:380px){body.phone-view .device-form-card{padding:20px 15px}body.phone-view .device-choice-row{gap:8px}}
 
 
-/* v1.9.66: guest access + unmistakable main lobby CTA */
+/* v1.9.67: guest access + unmistakable main lobby CTA */
 .default-lobby-row{display:block;margin-top:12px}
 #lanBtn.default-lobby-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;min-height:88px;padding:18px 14px;flex:none;border:2px solid #86efac;border-radius:12px;background:linear-gradient(135deg,#15803d 0%,#16a34a 48%,#22c55e 100%);color:#f0fff4;box-shadow:0 0 0 3px #22c55e22,0 10px 32px #16a34a55,inset 0 1px 0 #ffffff44;text-shadow:0 1px 2px #064e3b;}
 #lanBtn.default-lobby-cta span{font:900 17px Orbitron,sans-serif;letter-spacing:1.8px}
@@ -1955,6 +1955,87 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 #lanBtn.default-lobby-cta:hover{border-color:#dcfce7;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 0 0 4px #22c55e30,0 0 35px #22c55e88;transform:translateY(-1px)}
 #lanBtn.default-lobby-cta:disabled{opacity:.55;filter:saturate(.6)}
 @media(max-width:520px){#lanBtn.default-lobby-cta{min-height:82px}#lanBtn.default-lobby-cta span{font-size:15px}}
+/* v1.9.68: Minecraft-inspired inventory + paired chat/inventory controls */
+#gameUI #inventoryBtn{right:355px;top:17px;left:auto;min-height:46px;padding:12px 15px}
+#gameUI #chatToggleBtn{
+  position:absolute;top:17px;right:518px;left:auto;bottom:auto;z-index:32;
+  min-height:46px;padding:10px 15px;border:2px solid #a6c7d5;border-radius:4px;
+  background:linear-gradient(180deg,#36546a,#172b3e);color:#e9f7ff;
+  box-shadow:inset 2px 2px #ffffff30,inset -2px -2px #0008,0 3px 8px #0008;
+  font:900 10px Orbitron,sans-serif;letter-spacing:1px;touch-action:manipulation
+}
+#gameUI #chatToggleBtn:hover{background:linear-gradient(180deg,#4b7187,#203d55);border-color:#d5f4ff}
+#gameUI #chatToggleBtn[aria-expanded="true"]{border-color:#8dffb4;color:#baffce}
+#inventoryOverlay{background:#0009;backdrop-filter:blur(3px)}
+.inventory-panel{
+  width:min(790px,96vw);max-height:min(90vh,820px);padding:18px 20px 16px;
+  overflow:auto;border:3px solid #f2f2f2;border-radius:3px;
+  background:linear-gradient(135deg,#c6c6c6 0%,#a9a9a9 100%);
+  color:#242424;box-shadow:inset 3px 3px #fff,inset -3px -3px #555,0 20px 70px #000c;
+  image-rendering:pixelated
+}
+.inventory-head{align-items:center;padding:5px 4px 12px;border-bottom:2px solid #777}
+.inventory-head .pause-kicker{color:#404040;font:900 9px Orbitron;letter-spacing:1.5px}
+.inventory-head h2{margin:3px 0;color:#202020;font:900 19px Orbitron;letter-spacing:1px;text-shadow:1px 1px #fff}
+.inventory-head p{color:#454545;font:600 12px Arial,sans-serif}
+.inventory-head button{border:2px solid #fff;border-radius:2px;background:#777;color:#fff;box-shadow:inset -2px -2px #333,inset 2px 2px #aaa}
+.inventory-wallet{
+  margin:12px 0;padding:9px 12px;border:2px solid #777;border-radius:2px;
+  background:#8b8b8b;color:#fff;text-shadow:1px 1px #333;
+  box-shadow:inset 2px 2px #555,inset -2px -2px #ddd;
+  font:900 10px Orbitron;letter-spacing:1px
+}
+.inventory-panel .shop-section-title{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:14px 0 5px;color:#252525;font:900 10px Orbitron;letter-spacing:1px
+}
+.inventory-panel .shop-section-title small{color:#555;font:600 10px Arial,sans-serif;letter-spacing:0;text-align:right}
+.inventory-grid{
+  grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:7px 0 12px;padding:7px;
+  border:2px solid #777;border-radius:2px;background:#8b8b8b;
+  box-shadow:inset 2px 2px #555,inset -2px -2px #ddd
+}
+.inventory-slot{
+  min-height:67px;padding:4px 2px;gap:3px;border:2px solid #eee;border-radius:2px;
+  background:#777;box-shadow:inset 2px 2px #aaa,inset -2px -2px #444,0 1px 1px #555;
+  color:#fff
+}
+.inventory-slot:hover:not(:disabled){border-color:#fff;background:#969696;box-shadow:inset 2px 2px #ddd,inset -2px -2px #555,0 0 0 1px #333}
+.inventory-slot.equipped{border-color:#f5e78c;background:#8c875e;box-shadow:inset 2px 2px #d8d19a,inset -2px -2px #514b2b,0 0 0 2px #655d34}
+.inventory-slot .slot-icon{width:34px;height:34px;font-size:26px;color:#fff;text-shadow:2px 2px #333}
+.inventory-slot small{color:#fff;font:800 7px Arial,sans-serif;letter-spacing:0;text-shadow:1px 1px #333}
+.inventory-slot> b:not(.slot-qty){color:#d8ffd9;font:900 7px Arial,sans-serif;text-shadow:1px 1px #333}
+.inventory-slot .slot-qty{right:4px;top:2px;color:#fff;font:900 11px Arial,sans-serif;text-shadow:2px 2px #333}
+#inventoryItems{grid-template-rows:repeat(3,minmax(64px,auto))}
+#inventoryItems .inventory-empty-slot{
+  min-width:0;min-height:64px;border:2px solid #eee;border-radius:2px;
+  background:#777;box-shadow:inset 2px 2px #aaa,inset -2px -2px #444
+}
+.inventory-hotbar{grid-template-columns:repeat(5,minmax(0,1fr));background:#777;border-color:#666}
+.inventory-hotbar .quick-slot{min-height:66px;border:2px solid #eee;border-radius:2px;background:#777;box-shadow:inset 2px 2px #aaa,inset -2px -2px #444}
+.inventory-status{padding:9px 11px;border:2px solid #777;border-left:4px solid #596b77;background:#aaa;color:#252525;font:800 9px Arial,sans-serif}
+.inventory-tip{display:block;margin-top:10px;color:#383838;font:800 9px Arial,sans-serif;letter-spacing:.3px}
+@media(max-width:560px){
+  #gameUI #inventoryBtn{display:none}
+  #gameUI #chatToggleBtn{top:auto;right:116px;bottom:158px;left:auto;min-height:38px;padding:8px 10px;font-size:8px}
+  #socialPanel{top:auto;bottom:204px;right:8px;left:auto}
+  #chatPanel{width:min(310px,calc(100vw - 16px))}
+  .inventory-panel{width:100%;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:12px 9px}
+  .inventory-head h2{font-size:15px}
+  .inventory-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;padding:5px}
+  .inventory-slot{min-height:53px;padding:3px 1px}
+  .inventory-slot .slot-icon{width:22px;height:24px;font-size:18px}
+  .inventory-slot small{font-size:6px}
+  .inventory-slot> b:not(.slot-qty){font-size:6px}
+  #inventoryItems{grid-template-rows:repeat(3,minmax(50px,auto))}
+  #inventoryItems .inventory-empty-slot{min-height:50px}
+  .inventory-hotbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .inventory-hotbar .quick-slot{min-height:55px}
+  .inventory-panel .shop-section-title{font-size:8px}
+  .inventory-panel .shop-section-title small{font-size:8px}
+}
+
+
 </style>
 </head>
 <body>
@@ -2103,7 +2184,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.66 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <div class="footer">NEONARENA by GamerDAC v1.9.68 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
   </main>
 
   <div id="battlePassOverlay" class="battlepass-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="battlePassTitle">
@@ -2199,17 +2280,17 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     </div>
     <div id="inventoryOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
       <div class="inventory-panel">
-        <div class="inventory-head"><div><span class="pause-kicker">PLAYER LOADOUT</span><h2 id="inventoryTitle">FIELD INVENTORY</h2><p>Equip weapons, use tactical gear, and manage your match resources.</p></div><button id="closeInventoryBtn" type="button" aria-label="Close inventory">✕</button></div>
+        <div class="inventory-head"><div><span class="pause-kicker">PLAYER INVENTORY</span><h2 id="inventoryTitle">INVENTORY</h2><p>Weapons, supplies, and quick-use items.</p></div><button id="closeInventoryBtn" type="button" aria-label="Close inventory">✕</button></div>
         <div id="inventoryWallet" class="inventory-wallet">0 COINS · 0 TOKENS · LEVEL 1</div>
-        <div class="shop-section-title">OWNED WEAPONS <small>Choose your active weapon</small></div>
+        <div class="shop-section-title">EQUIPPED WEAPONS <small>Select a weapon to hold</small></div>
         <div id="inventoryWeapons" class="inventory-grid weapon-grid"></div>
-        <div class="shop-section-title">FIELD ITEMS <small>Use consumables from your inventory</small></div>
+        <div class="shop-section-title">ITEM STORAGE <small>Drag an item to a quick slot</small></div>
         <div id="inventoryItems" class="inventory-grid item-grid"></div>
-        <div class="shop-section-title">QUICK ACCESS <small>Drag items into slots · drag slots to rearrange · F1–F5 to use</small></div>
+        <div class="shop-section-title">QUICK BAR <small>Drag to arrange · F1–F5 to use</small></div>
         <div id="inventoryHotbar" class="inventory-grid inventory-hotbar"></div>
         <div class="shop-section-title">FIELD STATUS</div>
         <div id="inventoryStatus" class="inventory-status">NO ACTIVE FIELD BOOSTS</div>
-        <small class="inventory-tip">PRESS E OR ESC TO CLOSE · G GRENADE · H MED KIT · J SHIELD</small>
+        <small class="inventory-tip">E / ESC TO CLOSE · SELECT AN ITEM OR DRAG IT TO YOUR QUICK BAR</small>
       </div>
     </div>
     <div id="coinRainFX" aria-hidden="true"></div>

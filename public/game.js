@@ -1849,7 +1849,7 @@ function renderInventory(){
   const weaponIcons={pulse:"⚡",burst:"▤",scatter:"✹",rail:"➤",plasma:"✺"};weaponsHost.replaceChildren();
   Object.entries(WEAPON_CATALOG).forEach(([id,weapon])=>{if(!unlockedWeapons.includes(id))return;const equipped=equippedWeaponId===id,cell=document.createElement("button");cell.type="button";cell.className=`inventory-slot${equipped?" equipped":""}`;cell.dataset.inventoryWeapon=id;cell.title=`${weapon.name} · ${weapon.description}`;const icon=document.createElement("span"),name=document.createElement("small"),tag=document.createElement("b");icon.className="slot-icon";icon.textContent=weaponIcons[id]||"✦";name.textContent=weapon.name;tag.textContent=equipped?"IN HAND":"EQUIP";cell.append(icon,name,tag);cell.disabled=equipped;weaponsHost.append(cell);});
   const itemIcons={grenade:"✹",medkit:"✚",shield:"⬡",overclock:"➤",magnet:"◉",pulse:"ϟ"};
-  if(itemsHost){itemsHost.replaceChildren();Object.keys(SHOP_CATALOG).filter(id=>(consumables[id]||0)>0).forEach(id=>{const item=SHOP_CATALOG[id],count=consumables[id]||0,cell=document.createElement("button");cell.type="button";cell.draggable=true;cell.className="inventory-slot item-slot";cell.dataset.useItem=id;cell.dataset.dragItem=id;cell.title=`${item.name} · Drag to a hotbar cell to assign · ${item.description}`;const icon=document.createElement("span"),name=document.createElement("small"),qty=document.createElement("b");icon.className="slot-icon";icon.textContent=itemIcons[id]||"✦";name.textContent=item.name;qty.className="slot-qty";qty.textContent=`×${count}`;cell.append(icon,name,qty);itemsHost.append(cell);});if(!itemsHost.children.length){const empty=document.createElement("p");empty.className="inventory-empty";empty.textContent="Empty inventory. Visit the armory to stock up.";itemsHost.append(empty);}}
+  if(itemsHost){itemsHost.replaceChildren();Object.keys(SHOP_CATALOG).filter(id=>(consumables[id]||0)>0).forEach(id=>{const item=SHOP_CATALOG[id],count=consumables[id]||0,cell=document.createElement("button");cell.type="button";cell.draggable=true;cell.className="inventory-slot item-slot";cell.dataset.useItem=id;cell.dataset.dragItem=id;cell.title=`${item.name} · Drag to a hotbar cell to assign · ${item.description}`;const icon=document.createElement("span"),name=document.createElement("small"),qty=document.createElement("b");icon.className="slot-icon";icon.textContent=itemIcons[id]||"✦";name.textContent=item.name;qty.className="slot-qty";qty.textContent=`×${count}`;cell.append(icon,name,qty);itemsHost.append(cell);});while(itemsHost.children.length<27){const emptySlot=document.createElement("div");emptySlot.className="inventory-empty-slot";emptySlot.setAttribute("aria-hidden","true");itemsHost.append(emptySlot);}}
   if(hotbar){hotbar.replaceChildren();quickSlots.forEach((id,index)=>{const cell=document.createElement("button");cell.type="button";cell.className="inventory-slot quick-slot";cell.dataset.quickSlot=String(index);cell.dataset.dropSlot=String(index);cell.title=id?`${SHOP_CATALOG[id]?.name||id} · Click to use · Drag to rearrange`:`QUICK SLOT ${index+1} · Drop an item here`;if(id){const icon=document.createElement("span"),name=document.createElement("small"),qty=document.createElement("b");icon.className="slot-icon";icon.textContent=itemIcons[id]||"✦";name.textContent=SHOP_CATALOG[id]?.name||id;qty.className="slot-qty";qty.textContent=`×${consumables[id]||0}`;cell.append(icon,name,qty);cell.draggable=true;cell.dataset.dragSlot=String(index);cell.classList.toggle("empty-stock",!(consumables[id]>0));}else{cell.innerHTML=`<span class="slot-icon">＋</span><small>SLOT ${index+1}</small><b>EMPTY</b>`;}hotbar.append(cell);});}
   for(const id of ["grenade","medkit","shield"]){const label=$("quick"+id[0].toUpperCase()+id.slice(1)+"Count");if(label)label.textContent=String(consumables[id]||0);const button=document.querySelector(`[data-quick-item="${id}"]`);if(button)button.disabled=(consumables[id]||0)<=0;}
   updateQuickUseDock();
@@ -2077,10 +2077,13 @@ function setChatOpen(open){
   }
 }
 function sendChat(){
-  const input=$("chatInput"),value=(input?.value||"").trim();if(!value)return;
+  const input=$("chatInput"),value=(input?.value||"").trim();
+  if(!value){setChatOpen(false);return;}
   if(socket?.readyState===1)sendSocket({type:"chat",text:value});
   else chatLog(`${$("callsign")?.value||"YOU"}: ${value}`,"player");
-  input.value="";setChatOpen(true);
+  input.value="";
+  // Sending always dismisses chat immediately. Click the CHAT button or press T to reopen.
+  setChatOpen(false);
 }
 function connectLAN(){
   if(typeof WebSocket==="undefined"){feed("This browser does not support multiplayer sockets.");return;}
@@ -3304,8 +3307,11 @@ $("soloBtn").onclick=()=>{start("bots");};$("worldModeBtn")?.addEventListener("c
 initDeviceFormFactor();
 initGameOverlays();
 window.addEventListener("keydown",e=>{
+  // Chat gets first priority, even if the match has paused or lost focus.
+  if((e.key==="Escape"||e.code==="Escape")&&$("chatPanel")?.classList.contains("chat-open")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setChatOpen(false);return;
+  }
   if((e.key!=="Escape"&&e.code!=="Escape")||!running)return;
-  if($("chatPanel")?.classList.contains("chat-open")){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setChatOpen(false);return;}
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   if(!$('settingsOverlay').classList.contains('hidden')){closeSettings();return;}
   if(!$("inventoryOverlay").classList.contains("hidden")){closeInventory();return;}
@@ -3381,7 +3387,8 @@ document.addEventListener("pointerlockchange",()=>{
   // On desktop, losing pointer lock while actively playing should pause rather
   // than leave a cursor-lock prompt over the game. Mobile keeps its touch flow.
   const coarsePointer=window.matchMedia?.("(pointer: coarse)").matches;
-  if(running&&!paused&&!mobileModeEnabled&&!coarsePointer&&!document.pointerLockElement)pauseGame("focus");
+  // Exiting pointer lock is intentional while the player is typing in chat.
+  if(running&&!paused&&!mobileModeEnabled&&!coarsePointer&&!document.pointerLockElement&&!$("chatPanel")?.classList.contains("chat-open"))pauseGame("focus");
 });
 addEventListener("resize",()=>{
   if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
@@ -3398,8 +3405,8 @@ if($("chatSend")){
   $("chatCloseBtn")?.addEventListener("click",()=>setChatOpen(false));
   $("chatInput").addEventListener("keydown",e=>{
     e.stopPropagation();
-    if(e.key==="Enter"&&!e.isComposing){e.preventDefault();sendChat();}
-    else if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();setChatOpen(false);}
+    if(e.key==="Enter"&&!e.isComposing&&!e.repeat){e.preventDefault();sendChat();}
+    else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();setChatOpen(false);}
   });
   $("chatInput").addEventListener("keyup",e=>{e.stopPropagation();});
   $("chatInput").addEventListener("blur",()=>{if($("chatPanel")?.classList.contains("chat-open"))for(const key of Object.keys(keys))keys[key]=false;});
