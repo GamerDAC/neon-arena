@@ -1827,6 +1827,7 @@ function updateWeaponPresentation(){
   if(gun?.userData?.muzzle)gun.userData.muzzle.color.setHex(passTint);
   if(gun?.userData?.barrel){const scale=weapon.size/.085;gun.userData.barrel.scale.setScalar(.9+Math.min(.8,scale)*.12);}
 }
+function hasShopSeasonPass(){return careerProfile.shopSeasonPass===true&&Number(careerProfile.shopPassSeason||0)===activeSeasonNumber();}
 function renderWeaponShop(){
   const host=$("shopWeapons");if(!host)return;host.replaceChildren();
   Object.entries(WEAPON_CATALOG).forEach(([id,weapon])=>{
@@ -1834,11 +1835,21 @@ function renderWeaponShop(){
     const card=document.createElement("button");card.type="button";card.className=`shop-item weapon-shop-item${equipped?" equipped":""}`;card.dataset.weapon=id;card.setAttribute("aria-pressed",String(equipped));
     const title=document.createElement("strong"),detail=document.createElement("small"),action=document.createElement("b");
     title.textContent=`${weapon.name} · ${weapon.className}`;detail.textContent=weapon.description;
-    action.textContent=equipped?"EQUIPPED":owned?"EQUIP":`UNLOCK · ${weapon.cost} ${weapon.currency.toUpperCase()}`;
+    action.textContent=equipped?"EQUIPPED":owned?"EQUIP":hasShopSeasonPass()?"UNLOCK FREE · SEASON PASS":`UNLOCK · ${weapon.cost} ${weapon.currency.toUpperCase()}`;
     card.append(title,detail,action);card.disabled=equipped;host.append(card);
   });
 }
-function updateShopUI(){updateWalletUI();renderWeaponShop();}
+function updateShopUI(){
+  updateWalletUI();renderWeaponShop();
+  const noAds=careerProfile.shopNoAds===true,pass=hasShopSeasonPass();
+  $("shopOverlay")?.classList.toggle("shop-no-promos",noAds);
+  const noAdsState=$("noAdsPackageState"),passState=$("seasonPassPackageState"),perks=$("shopPerksStatus");
+  if(noAdsState)noAdsState.textContent=noAds?"OWNED · SHOP PROMOTIONS HIDDEN":"NOT OWNED";
+  if(passState)passState.textContent=pass?"ACTIVE · ALL SHOP GEAR FREE":"NOT OWNED";
+  if(perks)perks.textContent=[noAds?"NO SHOP PROMOTIONS":"",pass?"SEASON PASS ACTIVE · GEAR AND UPGRADES FREE":""].filter(Boolean).join("  ·  ");
+  document.querySelectorAll("#shopItems [data-item] b").forEach(node=>{node.textContent=pass?"FREE WITH PASS":"BUY";});
+  document.querySelectorAll("[data-shop-entitlement]").forEach(button=>{const owned=button.dataset.shopEntitlement==="no_ads"?noAds:pass;button.textContent=owned?"OWNED":SHOP_TEST_ADMIN?"TEST BUY":"XSOLLA COMING SOON";button.disabled=owned||!SHOP_TEST_ADMIN;});
+}
 function openShop(){
   if(running&&!paused)pauseGame("shop");
   document.exitPointerLock?.();
@@ -1890,21 +1901,21 @@ function equipWeapon(key){
 function buyWeapon(key){
   const weapon=WEAPON_CATALOG[key];if(!weapon)return;
   if(unlockedWeapons.includes(key)){equipWeapon(key);return;}
-  const wallet=weapon.currency==="coins"?coins:tokens;
-  if(wallet<weapon.cost){$("shopNote").textContent=`Not enough ${weapon.currency}. Collect more ${weapon.currency} in the arena.`;return;}
-  if(weapon.currency==="coins")coins-=weapon.cost;else tokens-=weapon.cost;
+  const pass=hasShopSeasonPass(),wallet=weapon.currency==="coins"?coins:tokens;
+  if(!pass&&wallet<weapon.cost){$("shopNote").textContent=`Not enough ${weapon.currency}. Collect more ${weapon.currency} in the arena.`;return;}
+  if(!pass){if(weapon.currency==="coins")coins-=weapon.cost;else tokens-=weapon.cost;}
   unlockedWeapons.push(key);equippedWeaponId=key;saveWallet();updateShopUI();updateWeaponPresentation();
-  $("shopNote").textContent=`${weapon.name} unlocked and equipped. It is yours permanently in this browser.`;
+  $("shopNote").textContent=pass?`${weapon.name} unlocked free with your Season Pass and equipped.`:`${weapon.name} unlocked and equipped. It is yours permanently in this browser.`;
   feed(`${weapon.name} UNLOCKED`);showRewardToast("NEW WEAPON UNLOCKED",weapon.name,"xp");sfx("token");
 }
 function buyShopItem(key){
   const item=SHOP_CATALOG[key];if(!item)return;
-  const wallet=item.currency==="coins"?coins:tokens;
-  if(wallet<item.cost){$("shopNote").textContent=`Not enough ${item.currency}. Collect more ${item.currency} in the arena.`;return;}
+  const pass=hasShopSeasonPass(),wallet=item.currency==="coins"?coins:tokens;
+  if(!pass&&wallet<item.cost){$("shopNote").textContent=`Not enough ${item.currency}. Collect more ${item.currency} in the arena.`;return;}
   if((consumables[key]||0)>=99){$("shopNote").textContent="Inventory stack is full (99).";return;}
-  if(item.currency==="coins")coins-=item.cost;else tokens-=item.cost;
+  if(!pass){if(item.currency==="coins")coins-=item.cost;else tokens-=item.cost;}
   consumables[key]=(consumables[key]||0)+1;saveWallet();updateShopUI();renderInventory();
-  $("shopNote").textContent=`${item.name} added to inventory · ${consumables[key]} owned. Open inventory with E to use it.`;
+  $("shopNote").textContent=pass?`${item.name} added free with your Season Pass · ${consumables[key]} owned.`:`${item.name} added to inventory · ${consumables[key]} owned. Open inventory with E to use it.`;
   feed(`${item.name} STORED · ×${consumables[key]}`);sfx("token");
 }
 function useInventoryItem(key){
@@ -2034,19 +2045,30 @@ async function runShopAdminTest(payload, statusNode, button){
   try{
     const result=await runNeonShopTestAction(payload);
     coins=Math.max(0,Math.floor(Number(result.coins)||0));tokens=Math.max(0,Math.floor(Number(result.tokens)||0));
-    saveWallet();updateShopUI();renderInventory();
-    statusNode.textContent=`TEST WALLET UPDATED · ${coins.toLocaleString()} COINS · ${tokens.toLocaleString()} TOKENS`;
+    if(typeof result.shopNoAds==="boolean")careerProfile.shopNoAds=result.shopNoAds;
+    if(typeof result.shopSeasonPass==="boolean")careerProfile.shopSeasonPass=result.shopSeasonPass;
+    if(result.shopPassSeason!==undefined)careerProfile.shopPassSeason=Math.max(0,Math.floor(Number(result.shopPassSeason)||0));
+    saveWallet();saveProfile();updateShopUI();renderInventory();
+    statusNode.textContent=`TEST STORE UPDATED · ${coins.toLocaleString()} COINS · ${tokens.toLocaleString()} TOKENS${careerProfile.shopNoAds?" · NO ADS":""}${hasShopSeasonPass()?" · SEASON PASS ACTIVE":""}`;
   }catch(error){statusNode.textContent=error.message||"Could not update test wallet.";}
   finally{button.disabled=false;}
 }
 function initShopAdminTestTools(){
-  const packButtons=[...document.querySelectorAll("[data-shop-pack-coins]")];
+  const packButtons=[...document.querySelectorAll("[data-shop-pack-coins], [data-shop-pack-tokens]")];
   packButtons.forEach(button=>{button.disabled=!SHOP_TEST_ADMIN;button.textContent=SHOP_TEST_ADMIN?"TEST BUY":"XSOLLA COMING SOON";});
-  const packGrid=document.querySelector(".shop-pack-grid");
-  packGrid?.addEventListener("click",event=>{
-    const button=event.target.closest("[data-shop-pack-coins]");if(!button||button.disabled||!SHOP_TEST_ADMIN)return;
-    const status=$("shopPackStatus");
-    runShopAdminTest({action:"grant",coins:Number(button.dataset.shopPackCoins||0),tokens:0},status,button);
+  document.querySelectorAll("[data-shop-entitlement]").forEach(button=>{button.disabled=!SHOP_TEST_ADMIN;button.textContent=SHOP_TEST_ADMIN?"TEST BUY":"XSOLLA COMING SOON";});
+  document.querySelectorAll(".shop-pack-grid").forEach(packGrid=>{
+    packGrid.addEventListener("click",event=>{
+      const button=event.target.closest("[data-shop-pack-coins], [data-shop-pack-tokens]");if(!button||button.disabled||!SHOP_TEST_ADMIN)return;
+      const isTokenPack=button.hasAttribute("data-shop-pack-tokens");
+      const status=$(isTokenPack?"tokenPackStatus":"shopPackStatus");
+      runShopAdminTest({action:"grant",coins:isTokenPack?0:Number(button.dataset.shopPackCoins||0),tokens:isTokenPack?Number(button.dataset.shopPackTokens||0):0},status,button);
+    });
+  });
+  document.querySelector(".shop-special-grid")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-shop-entitlement]");if(!button||button.disabled||!SHOP_TEST_ADMIN)return;
+    const action=button.dataset.shopEntitlement==="no_ads"?"grant_no_ads":"grant_season_pass";
+    runShopAdminTest({action,season:activeSeasonNumber()},$("specialPackageStatus"),button);
   });
   const panel=$("shopTestAdminPanel");if(!panel)return;
   panel.classList.toggle("hidden",!SHOP_TEST_ADMIN);
@@ -2058,6 +2080,10 @@ function initShopAdminTestTools(){
     if(action==="reset"){
       if(!window.confirm("Reset your NEONARENA test wallet to zero coins and tokens?"))return;
       runShopAdminTest({action:"reset"},status,button);return;
+    }
+    if(action==="reset_shop_items"){
+      if(!window.confirm("Remove the test No Shop Ads and Season Pass entitlements?"))return;
+      runShopAdminTest({action:"reset_shop_items"},status,button);return;
     }
     runShopAdminTest({action:"grant",coins:Number(button.dataset.coins||0),tokens:Number(button.dataset.tokens||0)},status,button);
   });

@@ -116,23 +116,34 @@ async function handleShopTestApi(req, res, clean) {
     const currentProfile = current.career_profile && typeof current.career_profile === "object" ? current.career_profile : {};
     const currentCoins = Math.max(0, Math.floor(Number(current.coins) || 0));
     const currentTokens = Math.max(0, Math.floor(Number(currentProfile.tokens) || 0));
+    const gameProfile = currentProfile.careerProfile && typeof currentProfile.careerProfile === "object" ? currentProfile.careerProfile : {};
     if (req.method === "GET" && clean === "/api/admin/shop-test") {
-      return json(res, 200, { enabled: true, coins: currentCoins, tokens: currentTokens });
+      return json(res, 200, { enabled: true, coins: currentCoins, tokens: currentTokens, shopNoAds: gameProfile.shopNoAds === true, shopSeasonPass: gameProfile.shopSeasonPass === true, shopPassSeason: Math.max(0, Math.floor(Number(gameProfile.shopPassSeason) || 0)) });
     }
     if (req.method === "POST" && clean === "/api/admin/shop-test") {
       const body = await readJsonBody(req, 3000);
       const action = String(body.action || "");
       const safeAmount = value => Math.max(0, Math.min(10000000, Math.floor(Number(value) || 0)));
       let coins = currentCoins, tokens = currentTokens;
+      let nextGameProfile = { ...gameProfile };
       if (action === "grant") {
         coins = Math.min(1000000000, currentCoins + safeAmount(body.coins));
         tokens = Math.min(100000000, currentTokens + safeAmount(body.tokens));
+      } else if (action === "grant_no_ads") {
+        nextGameProfile.shopNoAds = true;
+      } else if (action === "grant_season_pass") {
+        nextGameProfile.shopSeasonPass = true;
+        nextGameProfile.shopPassSeason = Math.max(1, Math.min(100, safeAmount(body.season) || 1));
+      } else if (action === "reset_shop_items") {
+        nextGameProfile.shopNoAds = false;
+        nextGameProfile.shopSeasonPass = false;
+        nextGameProfile.shopPassSeason = 0;
       } else if (action === "reset") {
         coins = 0; tokens = 0;
       } else {
         return json(res, 400, { error: "Unknown shop test action." });
       }
-      const nextProfile = { ...currentProfile, tokens };
+      const nextProfile = { ...currentProfile, tokens, careerProfile: nextGameProfile };
       const payload = { user_id: user.id, coins, total_xp: Math.max(0, Math.floor(Number(current.total_xp) || 0)), career_profile: nextProfile };
       if (rows?.length) {
         await supabaseAdmin(`player_saves?user_id=eq.${user.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ coins, career_profile: nextProfile }) });
@@ -142,7 +153,7 @@ async function handleShopTestApi(req, res, clean) {
       try {
         await supabaseAdmin("security_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: user.id, event_type: "admin_shop_test", details: { action, coins_delta: coins - currentCoins, tokens_delta: tokens - currentTokens } }) });
       } catch (logError) { console.warn("Shop test audit log skipped:", logError.message); }
-      return json(res, 200, { ok: true, coins, tokens });
+      return json(res, 200, { ok: true, coins, tokens, shopNoAds: nextGameProfile.shopNoAds === true, shopSeasonPass: nextGameProfile.shopSeasonPass === true, shopPassSeason: Math.max(0, Math.floor(Number(nextGameProfile.shopPassSeason) || 0)) });
     }
     return json(res, 404, { error: "Shop test endpoint not found." });
   } catch (error) {
