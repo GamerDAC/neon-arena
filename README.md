@@ -1,8 +1,15 @@
-# NEONARENA by GamerDAC v1.9.114
+# NEONARENA by GamerDAC v1.9.115
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
 
-## v1.9.114 Potato Mode performance overhaul
+## v1.9.115 Potato Mode collision and controls fix
+- Added a dedicated maze-grid collision check for Potato Mode, independent of the regular arena obstacle collision system.
+- Player and bot movement now checks the actual wall tiles with a circle-versus-wall collision test, preventing wall clipping and corner slipping.
+- Disabled slide boosts, grip climbing, and temporary speed multipliers in Potato Mode so movement stays predictable and easier to control.
+- Applied the same fixes to the standalone browser build.
+- Xsolla setup is postponed; no payment processing or real-money purchases were added in this release.
+
+## v1.9.115 Potato Mode performance overhaul
 - Rebuilt Potato Mode to use a dedicated low-power renderer instead of initializing the full detailed arena.
 - Uses half-resolution rendering, a 30 FPS cap, no shadows, no post-processing/tone mapping, and flat unlit materials.
 - Replaced individually rendered maze walls with one instanced wall mesh to reduce draw calls.

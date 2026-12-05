@@ -429,7 +429,7 @@ const UI_THEMES={
 let activeTheme=(()=>{try{const t=localStorage.getItem("neonArenaTheme");return UI_THEMES[t]?t:"neon";}catch{return "neon";}})();
 let parkourCheckpointMeshes=[],parkourCheckpointData=[],parkourCheckpointIndex=0,parkourPreviousArena=null;
 let gripHeld=false;
-let socket=null, myId=null, remotes=new Map(), currentMusicByPlayer=new Map(), bots=[], shots=[], particles=[], lootItems=[], obstacles=[], itemSpawners=[], keys={}, jumpPressSerial=0, touchJumpBufferedUntil=0, yaw=0, pitch=0, playerTrailTimer=0, playerTrailHue=0, lastTrailPosition=null;
+let socket=null, myId=null, remotes=new Map(), currentMusicByPlayer=new Map(), bots=[], shots=[], particles=[], lootItems=[], obstacles=[], itemSpawners=[], keys={}, jumpPressSerial=0, touchJumpBufferedUntil=0, yaw=0, pitch=0, playerTrailTimer=0, playerTrailHue=0, lastTrailPosition=null, potatoGrid=null, potatoCell=5.8, potatoOffsetX=0, potatoOffsetZ=0;
 const gamepadState={connected:false,buttons:[],moveX:0,moveY:0,lookX:0,lookY:0};
 function chatIsOpenForGamepad(){return !!$("chatPanel")?.classList.contains("chat-open");}
 function pollXboxController(){
@@ -2953,6 +2953,7 @@ function buildPotatoMode(){
     "#.##########.###..#","#..............#..#","###################"
   ];
   const cell=5.8,offsetX=-(map[0].length*cell)/2,offsetZ=-(map.length*cell)/2;
+  potatoGrid=map;potatoCell=cell;potatoOffsetX=offsetX;potatoOffsetZ=offsetZ;
   let wallCount=0;for(const row of map)for(const ch of row)if(ch==="#")wallCount++;
   const walls=new THREE.InstancedMesh(new THREE.BoxGeometry(cell,5.2,cell),wallMat,wallCount);
   walls.frustumCulled=false;
@@ -3138,7 +3139,21 @@ function isPlayerGrounded(){
   const feet=Number(player?.position?.y)||0,vy=Number(player?.userData?.vy)||0;
   return vy<=.05&&(feet<=.035||getSupportHeight(player.position.x,player.position.z,feet,PLAYER_RADIUS)>=feet-.03);
 }
+function potatoWallCollision(x,z,r){
+  if(!potatoGrid)return false;
+  const cell=potatoCell, col=Math.floor((x-potatoOffsetX)/cell), row=Math.floor((z-potatoOffsetZ)/cell);
+  const reach=Math.ceil(r/cell)+1;
+  for(let rz=row-reach;rz<=row+reach;rz++)for(let cx=col-reach;cx<=col+reach;cx++){
+    if(rz<0||rz>=potatoGrid.length||cx<0||cx>=potatoGrid[rz].length||potatoGrid[rz][cx]==="#"){
+      const left=potatoOffsetX+cx*cell,right=left+cell,top=potatoOffsetZ+rz*cell,bottom=top+cell;
+      const nearX=THREE.MathUtils.clamp(x,left,right),nearZ=THREE.MathUtils.clamp(z,top,bottom);
+      if((x-nearX)*(x-nearX)+(z-nearZ)*(z-nearZ)<(r+.035)*(r+.035))return true;
+    }
+  }
+  return false;
+}
 function collides(x,z,r=PLAYER_RADIUS,feetY=0,bodyHeight=1.85){
+  if(mode==="potato")return potatoWallCollision(x,z,r);
   if(mode!=="world"&&(Math.abs(x)>ARENA-r||Math.abs(z)>ARENA-r))return true;
   for(const o of obstacles){
     if(["jump-pad","launch-pad","speed-pad","heal-station","portal","shield-dome","laser-wall","gravity-well"].includes(o.shape))continue;
@@ -3369,7 +3384,7 @@ function update(dt){
   // GRAPPLE GRIP: hold right mouse / mobile GRIP near a surface while facing it.
   let gripActive=!!player.userData.gripping;
   const gripInputHeld=gripHeld||keys.GamepadGrip;
-  if(gripInputHeld&&!gripActive&&nowMs>(player.userData.gripLockoutUntil||0)){
+  if(mode!=="potato"&&gripInputHeld&&!gripActive&&nowMs>(player.userData.gripLockoutUntil||0)){
     const contact=findWallContact(player,PLAYER_RADIUS,1.85);
     const facing=contact?forward.dot(contact.normal.clone().negate()):0;
     if(contact&&contact.obstacle?.kind!=="boundary"&&facing>.48){
@@ -3389,7 +3404,7 @@ function update(dt){
     }
   }
   const slideHeld=!!(keys.ShiftLeft||keys.ShiftRight||keys.GamepadSlide),slideActive=nowMs<(player.userData.slideUntil||0);
-  if(slideHeld&&stamina>=12&&!slideActive&&nowMs>(player.userData.slideCooldown||0)){stamina=Math.max(0,stamina-12);
+  if(mode!=="potato"&&slideHeld&&stamina>=12&&!slideActive&&nowMs>(player.userData.slideCooldown||0)){stamina=Math.max(0,stamina-12);
     const slideDir=moving?move.clone().normalize():new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     player.userData.slideDir.copy(slideDir);player.userData.slideStartedAt=nowMs;player.userData.slideUntil=nowMs+760;player.userData.slideCooldown=nowMs+(grounded?420:360);player.userData.slideMomentum=0;
     wallJumpBurst(player.position.clone().add(new THREE.Vector3(0,player.position.y+.28,0)),0x54f6ff);
@@ -3397,9 +3412,9 @@ function update(dt){
   }
   const sliding=nowMs<(player.userData.slideUntil||0);
   if(moving)move.normalize();else if(sliding)move.copy(player.userData.slideDir);
-  const speedFactor=performance.now()<speedBoostUntil?speedBoostMultiplier:1;
+  const speedFactor=mode==="potato"?1:(performance.now()<speedBoostUntil?speedBoostMultiplier:1);
   const slideAgeNow=nowMs-(player.userData.slideStartedAt||0);
-  const slideFactor=sliding?(grounded?1.82:1.48):1;
+  const slideFactor=mode==="potato"?1:(sliding?(grounded?1.82:1.48):1);
   if(sliding){const remain=Math.max(0,(player.userData.slideUntil-nowMs)/760);player.userData.slideMomentum=Math.max(0,remain);}
   move.multiplyScalar(PLAYER_SPEED*shopMovementMultiplier()*speedFactor*slideFactor*dt);
   if(!player.userData.gripping)moveWithCollision(player,move.x,move.z,PLAYER_RADIUS);
