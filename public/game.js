@@ -2039,6 +2039,29 @@ function initMobileControls(){
   slideButton?.addEventListener("pointerdown",event=>{event.preventDefault();if(!running||paused)return;slideButton.setPointerCapture?.(event.pointerId);keys.ShiftLeft=true;slideButton.classList.add("is-held");});
   ["pointerup","pointercancel","lostpointercapture"].forEach(type=>slideButton?.addEventListener(type,releaseSlide));
 }
+let shopAdElapsedMs=0,shopAdShowing=false,shopAdSchedulerStarted=false;
+function hideShopAd(resume=true){
+  const overlay=$("shopAdOverlay");if(!overlay)return;
+  overlay.classList.add("hidden");shopAdShowing=false;shopAdElapsedMs=0;
+  if(resume&&running&&paused&&pauseSource==="shop-ad")resumeGame();
+}
+function showShopAd(){
+  if(!running||mode!=="bots"||paused||careerProfile.shopNoAds===true||shopAdShowing)return;
+  const overlay=$("shopAdOverlay");if(!overlay)return;
+  pauseGame("shop-ad");shopAdShowing=true;overlay.classList.remove("hidden");
+}
+function initShopAdScheduler(){
+  if(shopAdSchedulerStarted)return;shopAdSchedulerStarted=true;
+  window.setInterval(()=>{
+    if(!running||mode!=="bots"||paused||careerProfile.shopNoAds===true){if(careerProfile.shopNoAds===true)shopAdElapsedMs=0;return;}
+    shopAdElapsedMs+=1000;
+    if(shopAdElapsedMs>=600000)showShopAd();
+  },1000);
+  $("shopAdCloseBtn")?.addEventListener("click",()=>hideShopAd(true));
+  $("shopAdVisitBtn")?.addEventListener("click",()=>{
+    hideShopAd(false);if(running&&paused&&pauseSource==="shop-ad")pauseSource="shop";openShop();
+  });
+}
 async function runShopAdminTest(payload, statusNode, button){
   if(!SHOP_TEST_ADMIN||!statusNode||!button)return;
   button.disabled=true;statusNode.textContent="Updating your test wallet…";
@@ -2089,6 +2112,7 @@ function initShopAdminTestTools(){
   });
 }
 function initGameOverlays(){
+  initShopAdScheduler();
   const shopOverlay=$("shopOverlay");
   if(shopOverlay&&shopOverlay.parentElement!==document.body)document.body.append(shopOverlay);
   initShopAdminTestTools();
@@ -3382,7 +3406,7 @@ async function start(which,minigameId=null){
     for(const remote of remotes.values())scene?.remove(remote.group);remotes.clear();
     renderer.domElement.remove();renderer.dispose();renderer=null;scene=null;camera=null;player=null;
   }
-  mode=which;gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=100;stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
+  mode=which;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=100;stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
   $("menu").classList.add("hidden");$("gameUI").classList.remove("hidden");$("gameUI").style.zIndex="1";$("mobileControls").classList.toggle("hidden",!mobileModeEnabled);
   $("minigameEndOverlay").classList.add("hidden");$("minigameHUD").classList.toggle("hidden",!activeMinigame);$("worldMaterials")?.classList.toggle("hidden",which!=="world");
   const modeName=which==="bots"?"BOT SKIRMISH":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";
@@ -3406,7 +3430,7 @@ async function start(which,minigameId=null){
   if($("hint"))$("hint").style.display="none";
 }
 function stop(){endNeonPlaySession();gripHeld=false;$("touchGrip")?.classList.remove("is-held");worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
-  running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;
+  running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");
   clearParkourCheckpoints();if(parkourPreviousArena){selectedArena=parkourPreviousArena;parkourPreviousArena=null;updateActiveArenaLabel();}
   $("minigameHUD").classList.add("hidden");$("minigameEndOverlay").classList.add("hidden");cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");
   if(socket){stopAnnouncingMusic();socket.close();socket=null;}
@@ -3420,6 +3444,7 @@ $("soloBtn").onclick=()=>{start("bots");};$("worldModeBtn")?.addEventListener("c
 initDeviceFormFactor();
 initGameOverlays();
 window.addEventListener("keydown",e=>{
+  if(shopAdShowing){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;}
   // Chat gets first priority, even if the match has paused or lost focus.
   if((e.key==="Escape"||e.code==="Escape")&&$("chatPanel")?.classList.contains("chat-open")){
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setChatOpen(false);return;

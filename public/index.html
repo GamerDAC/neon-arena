@@ -2328,7 +2328,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <section class="shop-special-section" aria-labelledby="shopSpecialTitle"><div class="shop-section-heading"><div><span class="shop-kicker">EXCLUSIVE PERKS</span><h3 id="shopSpecialTitle">SPECIAL PACKAGES</h3></div><span class="shop-coming-label">TEST STORE PREVIEW</span></div>
           <div class="shop-special-grid">
             <article class="shop-special-card no-ads-card"><div class="shop-special-icon">🚫</div><span class="shop-pack-bonus">ONE-TIME UNLOCK</span><strong>NO SHOP ADS</strong><p>Hide promotional shop banners and deal promotions. The shop remains available whenever you want it.</p><div class="shop-pack-price">$4.99</div><button type="button" class="shop-pack-buy" data-shop-entitlement="no_ads">TEST BUY</button><small class="shop-special-state" id="noAdsPackageState">NOT OWNED</small></article>
-            <article class="shop-special-card season-pass-card"><div class="shop-special-ribbon">TOP PICK</div><div class="shop-special-icon">🏆</div><span class="shop-pack-bonus">CURRENT SEASON</span><strong>NEON SEASON PASS</strong><p>Unlock all shop gear, weapons and upgrades free for this season. Currency top-up packs are not included.</p><div class="shop-pack-price">$19.99</div><button type="button" class="shop-pack-buy" data-shop-entitlement="season_pass">TEST BUY</button><small class="shop-special-state" id="seasonPassPackageState">NOT OWNED</small></article>
+            <article class="shop-special-card season-pass-card"><div class="shop-special-ribbon">TOP PICK</div><div class="shop-special-icon">🏆</div><span class="shop-pack-bonus">CURRENT SEASON</span><strong>NEON SEASON PASS</strong><p>Unlock all shop gear, weapons and upgrades free for this season. Currency top-up packs are not included.</p><div class="shop-pack-price">$29.99</div><button type="button" class="shop-pack-buy" data-shop-entitlement="season_pass">TEST BUY</button><small class="shop-special-state" id="seasonPassPackageState">NOT OWNED</small></article>
           </div><p id="specialPackageStatus" class="shop-pack-status" role="status" aria-live="polite">TEST MODE · Special packages are simulated for the administrator. Xsolla is not connected.</p>
         </section>
         <div class="shop-wallet"><span>🪙 COINS <strong id="shopCoins">0</strong></span><span>🟣 TOKENS <strong id="shopTokens">0</strong></span><span>⭐ LEVEL <strong id="shopLevel">1</strong></span></div>
@@ -2360,6 +2360,20 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         </section>
         <div id="shopNote" class="note" aria-live="polite">Pick up coins and rare tokens during a match to shop.</div>
       </div>
+    </div>
+    <div id="shopAdOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="shopAdTitle" aria-describedby="shopAdDescription">
+      <div class="shop-ad-backdrop"></div>
+      <section class="shop-ad-card">
+        <span class="shop-ad-eyebrow">NEONARENA MARKETPLACE</span>
+        <div class="shop-ad-art" aria-hidden="true"><span>🪙</span><span>🟣</span><span>⚡</span></div>
+        <h2 id="shopAdTitle">ARENA BREAK!</h2>
+        <p id="shopAdDescription">Check out coin bundles, premium tokens, new gear and special shop offers.</p>
+        <div class="shop-ad-actions">
+          <button id="shopAdVisitBtn" class="primary" type="button">VISIT THE SHOP</button>
+          <button id="shopAdCloseBtn" type="button">CLOSE AD &amp; CONTINUE</button>
+        </div>
+        <small>Shop promotion · No external advertisement</small>
+      </section>
     </div>
     <div id="inventoryOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
       <div class="inventory-panel">

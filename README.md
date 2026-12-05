@@ -1,4 +1,13 @@
-# NEONARENA by GamerDAC v1.9.75
+# NEONARENA by GamerDAC v1.9.79
+
+## v1.9.79 timed shop promotions and Season Pass price
+
+- The NEON Season Pass preview price is now $29.99.
+- Players without the No Shop Ads entitlement see an in-game shop promotion after every 10 minutes of active solo bot-match play.
+- The promotion pauses the bot match until the player chooses Visit the Shop or Close Ad & Continue. Escape cannot dismiss the promotion.
+- Online room matches do not show these timed promotions. Matches also do not accumulate the timer while paused or while the player owns No Shop Ads.
+- These are in-game shop promotions, not third-party ad-network advertisements. No external ad SDK or payment processing is added.
+
 
 NEONARENA is a browser-based 3D first-person arena game with bot matches, room-code multiplayer, Arena Studio, player progression, weapons, player homes, and a community forum.
 
