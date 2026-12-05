@@ -184,3 +184,8 @@ Version 1.9.98: removed the Friends menu button, Friends overlay, and Shift+Tab 
 
 ## v1.9.98
 - Improved button label wrapping and sizing throughout menus and overlays to prevent clipped text.
+
+
+## v1.9.99 promotional copy spacing
+- Fixed shop highlight cards so the heading, bold tagline, and description always render as separate readable lines.
+- Added explicit responsive typography, wrapping, and spacing for desktop and mobile layouts.

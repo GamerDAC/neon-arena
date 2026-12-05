@@ -1132,3 +1132,43 @@ button,
   overflow:hidden;
   white-space:normal;
 }
+
+
+/* v1.9.99: keep promotional tile copy on separate, readable lines.
+   Explicit block layout prevents inherited inline text rules from running labels together. */
+#shopOverlay .shop-promo-tile {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:7px;
+  min-width:0;
+  text-align:left;
+}
+#shopOverlay .shop-promo-tile > span,
+#shopOverlay .shop-promo-tile > strong,
+#shopOverlay .shop-promo-tile > small {
+  display:block !important;
+  position:static;
+  float:none;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.45;
+}
+#shopOverlay .shop-promo-tile > span {font-size:9px; letter-spacing:.65px;}
+#shopOverlay .shop-promo-tile > strong {font-size:11px; letter-spacing:.15px;}
+#shopOverlay .shop-promo-tile > small {font-size:12px; letter-spacing:0;}
+@media(max-width:650px){
+  #shopOverlay .shop-promo-tile {gap:5px; text-align:left;}
+  #shopOverlay .shop-promo-tile > span {font-size:10px;}
+  #shopOverlay .shop-promo-tile > strong {font-size:12px;}
+  #shopOverlay .shop-promo-tile > small {font-size:13px;}
+}
