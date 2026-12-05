@@ -2040,6 +2040,14 @@ async function runShopAdminTest(payload, statusNode, button){
   finally{button.disabled=false;}
 }
 function initShopAdminTestTools(){
+  const packButtons=[...document.querySelectorAll("[data-shop-pack-coins]")];
+  packButtons.forEach(button=>{button.disabled=!SHOP_TEST_ADMIN;button.textContent=SHOP_TEST_ADMIN?"TEST BUY":"XSOLLA COMING SOON";});
+  const packGrid=document.querySelector(".shop-pack-grid");
+  packGrid?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-shop-pack-coins]");if(!button||button.disabled||!SHOP_TEST_ADMIN)return;
+    const status=$("shopPackStatus");
+    runShopAdminTest({action:"grant",coins:Number(button.dataset.shopPackCoins||0),tokens:0},status,button);
+  });
   const panel=$("shopTestAdminPanel");if(!panel)return;
   panel.classList.toggle("hidden",!SHOP_TEST_ADMIN);
   if(!SHOP_TEST_ADMIN)return;
