@@ -2091,6 +2091,29 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .shop-advantage-card .shop-pack-buy{margin-top:auto;width:100%}
 @media(max-width:650px){.shop-advantage-grid{grid-template-columns:1fr}.shop-advantage-card p{min-height:0}}
 </style>
+
+/* v1.9.84: polished storefront call-to-action and original rhythm arcade mode */
+.menu-shop-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:48px 1fr 28px;grid-template-rows:auto auto;align-items:center;gap:2px 10px;width:100%;min-height:86px;margin:0 0 18px;padding:14px 18px;overflow:hidden;text-align:left;border:1px solid #f7d77b;border-radius:14px;background:linear-gradient(112deg,#5b347c 0%,#263e78 52%,#116778 100%);color:#fff6d7;box-shadow:0 8px 0 #101a3b,0 12px 30px #0008,0 0 28px #e5b85d55,inset 0 1px #ffffff80;font:900 17px Orbitron;letter-spacing:1.7px;cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s}
+.menu-shop-hero:before{content:"";position:absolute;z-index:-1;inset:-60% auto -60% -35%;width:28%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,#ffffff35,transparent);animation:shopHeroShine 4.5s ease-in-out infinite}
+.menu-shop-hero:after{content:"";position:absolute;z-index:-1;right:-24px;top:-48px;width:170px;height:170px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff06}
+.menu-shop-hero:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 10px 0 #101a3b,0 16px 34px #0009,0 0 34px #e5b85d77}
+.menu-shop-hero:active{transform:translateY(3px);box-shadow:0 4px 0 #101a3b,0 8px 20px #0008}
+.menu-shop-icon{grid-row:1/3;display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffe9a9;border-radius:13px;background:linear-gradient(145deg,#ffe59b,#e98c45);color:#55346a;font-size:27px;text-shadow:0 2px #fff8;box-shadow:0 4px 12px #0004,inset 0 1px #fff}
+.menu-shop-main{align-self:end;text-shadow:0 2px 0 #44316f,0 0 18px #fff8}
+.menu-shop-arrow{grid-column:3;grid-row:1/3;justify-self:end;font-size:25px;color:#ffe69b;text-shadow:0 0 15px #fff}
+.menu-shop-hero small{grid-column:2;align-self:start;color:#d9f6ff;font:800 9px Rajdhani,sans-serif;letter-spacing:1.2px}.menu-shop-hero small i{color:#ffe18d;font-style:normal}
+@keyframes shopHeroShine{0%,55%{left:-35%}80%,100%{left:125%}}
+.rhythm-card{border-color:#8e68d6;background:linear-gradient(110deg,#21143e,#142346 62%,#123e4c)}.rhythm-icon{color:#ff8ee6;text-shadow:0 0 15px #ff5acb;font-size:25px}
+.rhythm-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;overflow-y:auto;padding:18px;background:radial-gradient(ellipse at 50% 0%,#59318c 0%,#111a3a 48%,#050914 100%);backdrop-filter:blur(12px)}.rhythm-overlay.hidden{display:none!important}
+.rhythm-shell{width:min(720px,100%);padding:clamp(16px,3vw,28px);border:1px solid #8b78e8;border-radius:22px;background:linear-gradient(160deg,#182b54,#10182f 65%,#11152a);box-shadow:0 25px 90px #000b,0 0 40px #a05dff38;color:#fff}
+.rhythm-topline,.rhythm-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.rhythm-topline{color:#9df5ff;font:900 9px Orbitron;letter-spacing:1.8px}.rhythm-topline button{width:36px;height:36px;padding:0;border-radius:10px}.rhythm-heading{text-align:center;padding:12px 0 18px}.rhythm-eyebrow{color:#ff9ce7;font:900 9px Orbitron;letter-spacing:2px}.rhythm-heading h2{margin:8px 0;font:1000 clamp(27px,6vw,44px) Orbitron;letter-spacing:2px;text-shadow:0 0 24px #9c6cff88}.rhythm-heading h2 b{color:#8df7ff}.rhythm-heading p{margin:0;color:#b9c8e8;font:600 15px Rajdhani}
+.rhythm-scorebar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rhythm-scorebar>div{padding:10px;border:1px solid #53699b;border-radius:11px;background:#0b1630;text-align:center}.rhythm-scorebar small{display:block;color:#8ea9d1;font:800 8px Orbitron;letter-spacing:1px}.rhythm-scorebar strong{display:block;margin-top:5px;color:#fff1a8;font:1000 clamp(17px,4vw,24px) Orbitron}
+.rhythm-stage{position:relative;display:grid;place-content:center;min-height:190px;margin:14px 0 12px;overflow:hidden;border:1px solid #6476b9;border-radius:16px;background:radial-gradient(circle at 50% 50%,#343c78,#111a37 72%);text-align:center}.rhythm-stage:before,.rhythm-stage:after{content:"";position:absolute;inset:15% 8%;border:1px solid #8a8eff28;border-radius:50%;transform:scaleX(1.6)}.rhythm-stage:after{inset:25% 17%;border-color:#60f2ff28;transform:scaleX(1.45)}.rhythm-beatline{position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(transparent,#9af8ff,#ff8de5,transparent);box-shadow:0 0 18px #69efff;animation:rhythmBeat 1.24s ease-in-out infinite}.rhythm-callout{position:relative;z-index:1;font:1000 clamp(35px,9vw,58px) Orbitron;color:#fff;text-shadow:0 0 14px #8a6cff,0 4px #26336d}.rhythm-key-hint{position:relative;z-index:1;margin-top:8px;color:#9ff5ff;font:900 12px Orbitron;letter-spacing:2px}.rhythm-judgement{position:absolute;z-index:2;bottom:12px;left:0;right:0;min-height:18px;color:#ffe99a;font:1000 12px Orbitron;letter-spacing:1px}.rhythm-stage.hit-perfect{box-shadow:inset 0 0 55px #63ffc744}.rhythm-stage.hit-good{box-shadow:inset 0 0 55px #67caff44}.rhythm-stage.hit-miss{box-shadow:inset 0 0 55px #ff4eaa44}
+@keyframes rhythmBeat{0%,100%{opacity:.35;transform:scaleY(.75)}50%{opacity:1;transform:scaleY(1)}}
+.rhythm-lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.rhythm-lanes button{min-height:68px;border:1px solid #667ac0;border-radius:12px;background:linear-gradient(155deg,#293c70,#172344);box-shadow:inset 0 1px #ffffff22,0 4px 0 #080e20}.rhythm-lanes button small{display:block;color:#a9c4e9;font:800 8px Orbitron;letter-spacing:1px}.rhythm-lanes button b{display:block;margin-top:5px;color:#fff;font:1000 22px Orbitron}.rhythm-lanes button.active{transform:translateY(3px);border-color:#8fffff;background:linear-gradient(155deg,#287c99,#4d3688);box-shadow:0 0 22px #65efff66}
+.rhythm-progress{height:7px;margin:14px 0;background:#080f22;border-radius:10px;overflow:hidden}.rhythm-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#63eaff,#b57aff,#ff78c9);transition:width .12s linear}.rhythm-footer{flex-wrap:wrap}.rhythm-footer span{color:#9eb4d8;font:700 10px Rajdhani}.rhythm-footer button{min-width:160px}.rhythm-controls-note{margin:12px 0 0;color:#8198bd;text-align:center;font:700 9px Orbitron;letter-spacing:.5px}
+@media(max-width:520px){.menu-shop-hero{min-height:78px;padding:12px;grid-template-columns:42px 1fr 22px;font-size:14px}.menu-shop-icon{width:40px;height:40px}.menu-shop-hero small{font-size:8px;letter-spacing:.6px}.rhythm-shell{padding:14px;border-radius:16px}.rhythm-stage{min-height:160px}.rhythm-lanes{gap:6px}.rhythm-lanes button{min-height:60px;padding:8px 4px}.rhythm-footer{justify-content:center}.rhythm-footer button{width:100%}}
+
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2098,8 +2121,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <section class="panel">
       <h1>ENTER THE GRID</h1>
       <p class="muted">A fast, colorful first-person arena. Play solo, build arenas, or join friends online with a private room code.</p>
-      <button id="menuShopBtn" type="button" style="display:block;width:100%;margin:0 0 18px;padding:18px 16px;border:1px solid #e5b85d;background:linear-gradient(110deg,#33234a,#172d48 65%,#123c4b);color:#ffe8ae;font:900 15px Orbitron;letter-spacing:2px;box-shadow:0 0 24px #e5b85d28;cursor:pointer">◈ OPEN SHOP <small style="display:block;margin-top:6px;color:#a9d8e9;font:700 10px Rajdhani;letter-spacing:1px">COIN DEALS · PREMIUM TOKENS · SEASON PASS</small></button>
-      <div class="menu-shop-promo" aria-label="Shop offers"><span>FEATURED PERKS</span><strong>SEASON PASS $29.99</strong><small>Current-season gear & upgrades · Coin bundles · Premium tokens</small></div>
+      <button id="menuShopBtn" class="menu-shop-hero" type="button"><span class="menu-shop-icon" aria-hidden="true">✦</span><span class="menu-shop-main">OPEN SHOP</span><span class="menu-shop-arrow" aria-hidden="true">↗</span><small>COIN DEALS <i>•</i> PREMIUM TOKENS <i>•</i> GEAR & UPGRADES</small></button>
       <label id="callsignField">CALLSIGN<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
       <div class="actions"><button id="battlePassBtn" type="button">BATTLE PASS</button><button id="profileBtn" type="button">◉ PLAYER PROFILE · MISSIONS · ACHIEVEMENTS</button><button id="myHomeBtn" type="button">⌂ MY HOME · BUILD & DECORATE</button><button id="communityForumBtn" type="button">💬 COMMUNITY FORUM</button></div>
       <div class="actions">
@@ -2175,6 +2197,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <article class="minigame-card"><span class="minigame-icon">⌖</span><div><h3>BOT BLITZ</h3><p>Take down 12 bots before the 2-minute clock runs out. Keep moving and watch your flanks.</p><small>12 ELIMINATIONS · 120 SECONDS</small></div><button class="primary" data-minigame="bot-blitz" type="button">PLAY</button></article>
         <article class="minigame-card parkour-challenge-card"><span class="minigame-icon violet">⌁</span><div><h3>PARKOUR RUN</h3><p>Leap across eight elevated checkpoints, race the clock, and beat your personal best.</p><small>8 CHECKPOINTS · 150 SECONDS</small></div><button class="primary" data-minigame="parkour-run" type="button">PLAY</button></article>
         <article class="minigame-card"><span class="minigame-icon violet">◈</span><div><h3>LAST STAND</h3><p>Survive a full 90-second wave. Bots respawn, your shield does not.</p><small>SURVIVE 90 SECONDS</small></div><button class="primary" data-minigame="last-stand" type="button">PLAY</button></article>
+        <article class="minigame-card rhythm-card"><span class="minigame-icon rhythm-icon">♫</span><div><h3>NEON BEATBOX</h3><p>Hit the beat, follow the callouts, and build a combo in an original arcade rhythm challenge.</p><small>24 BEATS · D F J K · SOLO</small></div><button class="primary" id="rhythmModeBtn" type="button">PLAY</button></article>
       </div>
       <div class="note small-note">Challenges can be played solo. Parkour Run saves your personal best on this device. Rewards are added to your saved XP and coin balance.</div>
     </section>
@@ -2240,7 +2263,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.80 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · SHOP · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <div class="footer">NEONARENA by GamerDAC v1.9.84 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · SHOP · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
     <div id="neonAccountBadge" class="neon-account-badge hidden"><span id="neonAccountEmail">SIGNED IN</span><button id="neonSignOutBtn" type="button">SIGN OUT</button></div>
   </main>
 
@@ -2474,6 +2497,19 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     </div>
   </section>
 
+
+  <div id="rhythmGameOverlay" class="rhythm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rhythmTitle">
+    <div class="rhythm-shell">
+      <div class="rhythm-topline"><span>NEONARENA ARCADE</span><button id="rhythmCloseBtn" type="button" aria-label="Close rhythm game">✕</button></div>
+      <div class="rhythm-heading"><span class="rhythm-eyebrow">ORIGINAL RHYTHM CHALLENGE</span><h2 id="rhythmTitle">NEON <b>BEATBOX</b></h2><p>Catch the pulse. Hit the callout on the beat. Build your streak.</p></div>
+      <div class="rhythm-scorebar"><div><small>SCORE</small><strong id="rhythmScore">000000</strong></div><div><small>COMBO</small><strong id="rhythmCombo">0×</strong></div><div><small>ACCURACY</small><strong id="rhythmAccuracy">100%</strong></div></div>
+      <div class="rhythm-stage"><div class="rhythm-beatline"><span></span></div><div class="rhythm-callout" id="rhythmCallout">READY?</div><div class="rhythm-key-hint" id="rhythmKeyHint">PRESS START TO DROP IN</div><div class="rhythm-judgement" id="rhythmJudgement" aria-live="polite"></div></div>
+      <div class="rhythm-lanes" aria-label="Rhythm controls"><button type="button" data-rhythm-key="d"><small>KICK</small><b>D</b></button><button type="button" data-rhythm-key="f"><small>SNAP</small><b>F</b></button><button type="button" data-rhythm-key="j"><small>CLAP</small><b>J</b></button><button type="button" data-rhythm-key="k"><small>HEY</small><b>K</b></button></div>
+      <div class="rhythm-progress"><i id="rhythmProgressFill"></i></div>
+      <div class="rhythm-footer"><span id="rhythmStatus">24 beats · Original generated soundtrack</span><button id="rhythmStartBtn" class="primary" type="button">▶ START ROUND</button></div>
+      <p class="rhythm-controls-note">Keyboard: D · F · J · K &nbsp; | &nbsp; Mobile: tap the matching pads</p>
+    </div>
+  </div>
 
   <div id="neonAuthOverlay" class="neon-auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <form id="neonAuthForm" class="neon-auth-card">

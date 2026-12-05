@@ -1,6 +1,6 @@
-# NEONARENA by GamerDAC v1.9.82
+# NEONARENA by GamerDAC v1.9.84
 
-## v1.9.82 guest offline play, online sign-in, and weapon model pass
+## v1.9.84 guest offline play, online sign-in, and weapon model pass
 
 - Guest players can launch bot matches, offline minigames, and offline World Mode without an account. Signed-in players can connect World Mode to the shared server. Offline progress remains on that browser/device unless the player signs in.
 - Authentication is requested only when a player chooses an online room or default online lobby. The sign-in panel can be cancelled to return to the menu.

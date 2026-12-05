@@ -796,10 +796,6 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 
 
 /* v1.9.80: clear Shop branding and honest offer discovery */
-.menu-shop-promo{display:grid;gap:4px;margin:-9px 0 17px;padding:10px 13px;border:1px solid #7464b8;border-radius:10px;background:linear-gradient(100deg,#211b45,#132b43);text-align:center;box-shadow:0 6px 20px #0003}
-.menu-shop-promo span{color:#83efff;font:900 8px Orbitron;letter-spacing:1.5px}
-.menu-shop-promo strong{color:#ffe49a;font:1000 13px Orbitron;letter-spacing:.8px}
-.menu-shop-promo small{color:#b9c9e9;font:700 11px Rajdhani}
 .shop-promo-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 17px}
 .shop-promo-tile{display:grid;gap:5px;min-width:0;padding:11px;border:1px solid #ffffff38;border-radius:12px;background:linear-gradient(145deg,#202d59,#141d3e);box-shadow:inset 0 1px #ffffff18}
 .shop-promo-tile span{font:900 8px Orbitron;letter-spacing:.7px;color:#9ff4ff}
@@ -810,4 +806,4 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .shop-promo-tile.promo-pass span{color:#ffe49a}
 .shop-promo-tile.promo-play{border-color:#62e4ad77}
 .shop-promo-tile.promo-play span{color:#9bffd1}
-@media(max-width:650px){.shop-promo-highlights{grid-template-columns:1fr}.shop-promo-tile{padding:9px 11px}.menu-shop-promo small{font-size:10px}}
+@media(max-width:650px){.shop-promo-highlights{grid-template-columns:1fr}.shop-promo-tile{padding:9px 11px}}
