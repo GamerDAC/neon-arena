@@ -211,6 +211,11 @@ export async function endNeonPlaySession() {
 }
 export async function initNeonAuth() {
   $auth("neonAuthForm")?.addEventListener("submit", submitAuth);
+  $auth("neonAccountEntryBtn")?.addEventListener("click", () => {
+    setMode("login");
+    authMessage(session?.access_token ? "You're already signed in. Sign out first to use another account." : "");
+    showAuth();
+  });
   $auth("authSwitchBtn")?.addEventListener("click", () => setMode($auth("authMode").value === "login" ? "register" : "login"));
   $auth("authCancelBtn")?.addEventListener("click", () => { hideAuth(); resolveAuthWaiters(false); });
   $auth("neonSignOutBtn")?.addEventListener("click", async () => {

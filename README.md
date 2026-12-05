@@ -1,6 +1,6 @@
-# NEONARENA by GamerDAC v1.9.105
+# NEONARENA by GamerDAC v1.9.107
 
-## v1.9.105 desktop textbox spacebar fix
+## v1.9.107 desktop textbox spacebar fix
 - Keyboard gameplay handlers now ignore key events originating in inputs, textareas, selects, and editable text regions.
 - Space inserts spaces normally in main-menu text fields on desktop.
 - Space is prevented for jumping only while an active match is running.
@@ -219,3 +219,9 @@ Version 1.9.98: removed the Friends menu button, Friends overlay, and Shift+Tab 
 ## v1.9.101
 - Friend search now starts at two username characters, includes a visible Search button, and supports Enter to submit.
 - Added clearer search guidance and result feedback to make sending friend requests easier.
+
+
+## v1.9.107 update
+- Removed the Custom Crosshairs and Weapon Finishes sections from the shop interface.
+- Added a platform download center with standalone HTML downloads for desktop/offline browser use and install guidance for Android and iOS.
+- Native Windows/macOS/Android/iOS installers are not included in this web release.
