@@ -1,6 +1,17 @@
-# NEONARENA by GamerDAC v1.9.110
+# NEONARENA by GamerDAC v1.9.112
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+
+## v1.9.112 pre-match shop spotlight
+- Added a shop promotion before **JOIN DEFAULT LOBBY** and **PLAY VS BOTS**.
+- Players can visit the shop first or continue directly into the selected game mode.
+- The promotion is skipped for players who own **No Shop Ads**.
+- Added the same pre-match flow to the standalone browser build.
+
+## v1.9.111 active game session cleanup
+- Closing or refreshing the game now sends a best-effort request to release the account's active play-session lock.
+- Reduced stale-session expiry from 90 seconds to 45 seconds as a fallback if the browser closes unexpectedly or the release request cannot complete.
+- Keeps single-active-session protection while making abandoned sessions clear much faster.
 
 ## v1.9.110 Menu layout
 - Moved **PLAY VS BOTS** directly below **JOIN DEFAULT LOBBY** on the main menu.

@@ -237,7 +237,7 @@ async function handleAuthApi(req, res, clean) {
       const activeBan = (bans || []).find(b => !b.expires_at || new Date(b.expires_at).getTime() > Date.now());
       if (activeBan) return json(res, 403, { error: `Account suspended: ${String(activeBan.reason || "Policy violation").slice(0, 80)}` });
       const existing = activePlaySessions.get(user.id);
-      if (existing && Date.now() - existing.lastHeartbeatAt < 90000) return json(res, 409, { error: "This account already has an active game session in another tab or device." });
+      if (existing && Date.now() - existing.lastHeartbeatAt < 45000) return json(res, 409, { error: "This account already has an active game session in another tab or device." });
       if (existing?.timer) clearInterval(existing.timer);
       const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10); };
       const month = monthStart();
@@ -246,7 +246,7 @@ async function handleAuthApi(req, res, clean) {
       if (used >= 30000) return json(res, 403, { error: "You have reached your 500-hour monthly playtime limit. You can play again next month." });
       const session = { userId: user.id, lastHeartbeatAt: Date.now(), blocked: false, error: false, warned: used >= 27000, timer: null };
       session.timer = setInterval(async () => {
-        if (Date.now() - session.lastHeartbeatAt > 90000) {
+        if (Date.now() - session.lastHeartbeatAt > 45000) {
           clearInterval(session.timer);
           if (activePlaySessions.get(user.id) === session) activePlaySessions.delete(user.id);
           return;

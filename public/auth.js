@@ -209,6 +209,21 @@ export async function endNeonPlaySession() {
   if (!session?.access_token) return;
   try { await api("/api/player/session/end", {}, session.access_token); } catch {}
 }
+// Release the server-side play lock when the page is closed or refreshed.
+// keepalive lets the request finish during page teardown.
+window.addEventListener("pagehide", () => {
+  if (!playSessionActive || !session?.access_token) return;
+  const token = session.access_token;
+  playSessionActive = false;
+  clearInterval(playHeartbeatTimer);
+  playHeartbeatTimer = null;
+  fetch("/api/player/session/end", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: "{}",
+    keepalive: true
+  }).catch(() => {});
+});
 export async function initNeonAuth() {
   $auth("neonAuthForm")?.addEventListener("submit", submitAuth);
   $auth("neonAccountEntryBtn")?.addEventListener("click", () => {
