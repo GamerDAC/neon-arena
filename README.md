@@ -1,6 +1,10 @@
-# NEONARENA by GamerDAC v1.9.119
+# NEONARENA by GamerDAC v1.9.120
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+## v1.9.120 music HUD removal
+- Removed the on-screen NOW PLAYING music status panel from the hosted game and standalone browser build.
+- Music playback, playlist controls, and music settings remain available; only the HUD display is hidden.
+
 ## v1.9.119 Proximity voice chat
 - Added optional WebRTC voice chat to online rooms with microphone permission requested only after the player presses the voice button.
 - Voice is opt-in for each player. Players must enable their microphones to join voice chat.

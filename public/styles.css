@@ -1332,3 +1332,6 @@ button,
 #shopAdOverlay .shop-ad-card>small{display:block;margin:13px 0 0;color:#aebde0;font:700 8px/1.4 Orbitron,sans-serif;letter-spacing:.5px}
 @media(max-width:480px){#shopAdOverlay{padding:12px}#shopAdOverlay .shop-ad-card{width:100%;max-height:calc(100dvh - 24px);padding:22px 18px;border-radius:18px}#shopAdOverlay .shop-ad-art span{flex-basis:52px;width:52px;height:52px;font-size:27px}}
 @media(max-height:520px){#shopAdOverlay .shop-ad-card{padding:16px 20px}#shopAdOverlay .shop-ad-art{margin:8px 0}#shopAdOverlay .shop-ad-art span{width:44px;height:44px;flex-basis:44px;font-size:23px}#shopAdOverlay .shop-ad-card p{margin-bottom:12px}}
+
+/* The in-game music status OSD is intentionally hidden. Music controls remain available. */
+#musicHUD{display:none!important}
