@@ -935,7 +935,7 @@ function normalizeRoomCode(value) {
   return String(value || "LOBBY").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12) || "LOBBY";
 }
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, x: player.x, y: player.y, z: player.z, rot: player.rot, color: player.color, sliding: !!player.sliding };
+  return { id: player.id, name: player.name, x: player.x, y: player.y, z: player.z, rot: player.rot, color: player.color, sliding: !!player.sliding, voiceEnabled: !!player.voiceEnabled };
 }
 function refreshRoomDisplayNames(roomCode) {
   const roomPlayers=[...players.values()].filter(p=>p.roomCode===roomCode);
@@ -998,7 +998,8 @@ wss.on("connection", async (ws, req) => {
     requestedName: initialName,
     joinedAt: Date.now(),
     x: 0, y: 0, z: 0, rot: 0,
-    color: Math.floor(Math.random() * 0xffffff)
+    color: Math.floor(Math.random() * 0xffffff),
+    voiceEnabled: false
   };
   players.set(id, player);
   ws.playerId = id;
@@ -1027,7 +1028,21 @@ wss.on("connection", async (ws, req) => {
     const current = players.get(id);
     if (!current || !msg || typeof msg !== "object") return;
 
-    if (msg.type === "chat" && typeof msg.text === "string") {
+    if (msg.type === "voice-status") {
+      current.voiceEnabled = msg.enabled === true;
+      broadcast({ type: "voice-status", id, name: current.name, enabled: current.voiceEnabled }, ws, requestedRoom);
+    } else if (msg.type === "voice-signal") {
+      const targetId = String(msg.target || "").slice(0, 32);
+      const signal = msg.signal;
+      if (!targetId || targetId === id || !signal || typeof signal !== "object") return;
+      const signalType = String(signal.type || "");
+      if (!["offer", "answer", "ice"].includes(signalType)) return;
+      let encoded;
+      try { encoded = JSON.stringify(signal); } catch { return; }
+      if (encoded.length > 12000) return;
+      const targetSocket = [...wss.clients].find(client => client.playerId === targetId && client.roomCode === requestedRoom && client.readyState === 1);
+      if (targetSocket) targetSocket.send(JSON.stringify({ type: "voice-signal", from: id, signal }));
+    } else if (msg.type === "chat" && typeof msg.text === "string") {
       const text = msg.text.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 240);
       const now = Date.now();
       if (!text || now - ws.lastChatAt < 650) return;
@@ -1147,6 +1162,7 @@ wss.on("connection", async (ws, req) => {
     currentMusic.delete(id);
     const roomStillOccupied = [...players.values()].some(player => player.roomCode === requestedRoom);
     if (!roomStillOccupied) { activeArenas.delete(requestedRoom); activeWorldSeeds.delete(requestedRoom); }
+    broadcast({ type: "voice-status", id, name: player.name, enabled: false }, null, requestedRoom);
     broadcast({ type: "leave", id }, null, requestedRoom);
     broadcast({ type: "music-stopped", playerId: id }, null, requestedRoom);
   });

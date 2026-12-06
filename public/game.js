@@ -429,6 +429,7 @@ const UI_THEMES={
 let activeTheme=(()=>{try{const t=localStorage.getItem("neonArenaTheme");return UI_THEMES[t]?t:"neon";}catch{return "neon";}})();
 let parkourCheckpointMeshes=[],parkourCheckpointData=[],parkourCheckpointIndex=0,parkourPreviousArena=null;
 let gripHeld=false;
+let voiceEnabled=false, voiceStream=null, voicePeers=new Map(), voiceAudioElements=new Map(), voicePendingIce=new Map(), voiceButton=null, voiceVolumeTimer=null;
 let socket=null, myId=null, remotes=new Map(), currentMusicByPlayer=new Map(), bots=[], shots=[], particles=[], lootItems=[], obstacles=[], itemSpawners=[], keys={}, jumpPressSerial=0, touchJumpBufferedUntil=0, yaw=0, pitch=0, playerTrailTimer=0, playerTrailHue=0, lastTrailPosition=null, potatoGrid=null, potatoCell=5.8, potatoOffsetX=0, potatoOffsetZ=0;
 const gamepadState={connected:false,buttons:[],moveX:0,moveY:0,lookX:0,lookY:0};
 function chatIsOpenForGamepad(){return !!$("chatPanel")?.classList.contains("chat-open");}
@@ -2415,6 +2416,59 @@ function sendChat(){
   // Sending always dismisses chat immediately. Click the CHAT button or press T to reopen.
   setChatOpen(false);
 }
+function ensureVoiceButton(){
+  if(voiceButton||!$("gameUI"))return;
+  voiceButton=document.createElement("button");voiceButton.id="voiceChatToggle";voiceButton.type="button";voiceButton.textContent="🎙 VOICE: OFF";voiceButton.setAttribute("aria-pressed","false");
+  voiceButton.style.cssText="position:absolute;top:44px;left:18px;z-index:40;pointer-events:auto;background:#071a2cdd;border:1px solid #54f6ff;color:#6df7ff;border-radius:8px;padding:8px 12px;font:800 10px Orbitron,sans-serif;cursor:pointer;touch-action:manipulation";
+  voiceButton.addEventListener("click",toggleProximityVoice);$("gameUI").appendChild(voiceButton);
+  if(document.body.classList.contains("mobile-mode")){voiceButton.style.top="88px";voiceButton.style.left="10px";}
+}
+function updateVoiceButton(){if(!voiceButton)return;voiceButton.textContent=voiceEnabled?"🎙 VOICE: ON":"🎙 VOICE: OFF";voiceButton.style.borderColor=voiceEnabled?"#62ffb6":"#54f6ff";voiceButton.style.color=voiceEnabled?"#aaffc8":"#6df7ff";voiceButton.setAttribute("aria-pressed",String(voiceEnabled));}
+async function toggleProximityVoice(){
+  if(voiceEnabled){disableProximityVoice("Microphone turned off.");return;}
+  if(!socket||socket.readyState!==1){feed("Join an online room before using proximity voice.");return;}
+  if(!navigator.mediaDevices?.getUserMedia){feed("Voice chat needs a secure browser connection and microphone support.");return;}
+  try{
+    voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    voiceEnabled=true;updateVoiceButton();sendSocket({type:"voice-status",enabled:true});
+    for(const [id,remote] of remotes){if(remote.voiceEnabled)createVoiceOffer(id);}
+    feed("Proximity voice enabled. Speak near other players.");
+    if(!voiceVolumeTimer)voiceVolumeTimer=setInterval(updateProximityVolumes,180);
+  }catch(error){voiceEnabled=false;voiceStream=null;updateVoiceButton();feed(error?.name==="NotAllowedError"?"Microphone permission was denied. Allow microphone access in your browser settings.":"Could not start your microphone.");}
+}
+function disableProximityVoice(message="Voice chat disabled."){
+  if(voiceEnabled&&socket?.readyState===1)sendSocket({type:"voice-status",enabled:false});voiceEnabled=false;
+  for(const [id,pc] of voicePeers){try{pc.close();}catch{}const audio=voiceAudioElements.get(id);if(audio){audio.pause();audio.srcObject=null;audio.remove();}voiceAudioElements.delete(id);}voicePeers.clear();voicePendingIce.clear();
+  if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;}
+  if(voiceVolumeTimer){clearInterval(voiceVolumeTimer);voiceVolumeTimer=null;}updateVoiceButton();if(message)feed(message);
+}
+function sendVoiceSignal(target,signal){if(socket?.readyState===1)sendSocket({type:"voice-signal",target,signal});}
+function makeVoicePeer(remoteId){
+  if(!voiceEnabled||!voiceStream||voicePeers.has(remoteId)||!remotes.has(remoteId))return null;
+  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  voicePeers.set(remoteId,pc);voiceStream.getAudioTracks().forEach(track=>pc.addTrack(track,voiceStream));
+  pc.onicecandidate=event=>{if(event.candidate)sendVoiceSignal(remoteId,{type:"ice",candidate:event.candidate});};
+  pc.ontrack=event=>{let audio=voiceAudioElements.get(remoteId);if(!audio){audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.style.display="none";document.body.appendChild(audio);voiceAudioElements.set(remoteId,audio);}audio.srcObject=event.streams[0];audio.play().catch(()=>feed("Tap the screen once to enable incoming voice audio."));};
+  pc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(pc.connectionState)&&pc.connectionState!=="disconnected"){pc.close();voicePeers.delete(remoteId);}};
+  return pc;
+}
+async function createVoiceOffer(remoteId){if(!myId||String(myId).localeCompare(String(remoteId))>=0)return;const pc=makeVoicePeer(remoteId);if(!pc)return;try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);sendVoiceSignal(remoteId,{type:"offer",sdp:pc.localDescription.sdp});}catch(error){console.warn("Voice offer failed",error);}}
+async function handleVoiceSignal(from,signal){
+  if(!voiceEnabled||!voiceStream||!signal||!remotes.has(from))return;
+  try{
+    let pc=voicePeers.get(from);
+    if(signal.type==="offer"){
+      if(pc){pc.close();voicePeers.delete(from);}pc=makeVoicePeer(from);if(!pc)return;
+      await pc.setRemoteDescription({type:"offer",sdp:signal.sdp});const queued=voicePendingIce.get(from)||[];voicePendingIce.delete(from);for(const candidate of queued){try{await pc.addIceCandidate(candidate);}catch{}}const answer=await pc.createAnswer();await pc.setLocalDescription(answer);sendVoiceSignal(from,{type:"answer",sdp:pc.localDescription.sdp});
+    }else if(signal.type==="answer"&&pc){await pc.setRemoteDescription({type:"answer",sdp:signal.sdp});const queued=voicePendingIce.get(from)||[];voicePendingIce.delete(from);for(const candidate of queued){try{await pc.addIceCandidate(candidate);}catch{}}}
+    else if(signal.type==="ice"&&signal.candidate){if(pc?.remoteDescription){await pc.addIceCandidate(signal.candidate);}else{const queued=voicePendingIce.get(from)||[];if(queued.length<32)queued.push(signal.candidate);voicePendingIce.set(from,queued);}}
+  }catch(error){console.warn("Voice negotiation failed",error);}
+}
+function updateProximityVolumes(){
+  if(!voiceEnabled||!player)return;
+  for(const [id,audio] of voiceAudioElements){const remote=remotes.get(id);if(!remote){audio.volume=0;continue;}const distance=Math.hypot(player.position.x-remote.group.position.x,player.position.z-remote.group.position.z);audio.volume=distance>=24?0:Math.max(0,Math.min(1,1-distance/24));}
+}
+function onRemoteVoiceStatus(id,enabled){const remote=remotes.get(id);if(remote)remote.voiceEnabled=!!enabled;if(enabled&&voiceEnabled)createVoiceOffer(id);if(!enabled){const pc=voicePeers.get(id);if(pc){pc.close();voicePeers.delete(id);}voicePendingIce.delete(id);const audio=voiceAudioElements.get(id);if(audio){audio.pause();audio.srcObject=null;audio.remove();voiceAudioElements.delete(id);}}}
 async function connectLAN(){
   if(typeof WebSocket==="undefined"){feed("This browser does not support multiplayer sockets.");return;}
   let targetUrl;
@@ -2437,21 +2491,24 @@ async function connectLAN(){
     socket=new WebSocket(authenticatedUrl.toString());
   }catch(error){feed(error.message||"Could not open a multiplayer connection.");if($("roomStatus"))$("roomStatus").textContent=error.message||"Connection failed.";return;}
   socket.onopen=()=>{
+    ensureVoiceButton();updateVoiceButton();
     feed(`Connected · ROOM ${multiplayerConfig.roomCode}`);if($("roomStatus"))$("roomStatus").textContent=`Connected to room ${multiplayerConfig.roomCode}. Share the room code with friends.`;
     const current=musicUrls[musicIndex];if(!$("musicPlayer").paused&&current?.sharedId)announceMusic(current);
   };
   socket.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(m.type==="welcome"){
-      myId=m.id;if(mode==="world"){if(m.worldSeed){worldSeed=m.worldSeed;worldChunks.clear();try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}else sendSocket({type:"world-config",seed:worldSeed});}(m.players||[]).forEach(addRemote);
+      myId=m.id;if(mode==="world"){if(m.worldSeed){worldSeed=m.worldSeed;worldChunks.clear();try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}else sendSocket({type:"world-config",seed:worldSeed});}(m.players||[]).forEach(p=>{addRemote(p);const r=remotes.get(p.id);if(r)r.voiceEnabled=!!p.voiceEnabled;});
       if(mode==="lan"){if(remotes.size===0)ensureLobbySparringBot();else clearLobbySparringBots();}
       currentMusicByPlayer.clear();(m.music||[]).forEach(item=>currentMusicByPlayer.set(item.playerId,item));
       if(mode!=="world"){if(m.arena)applyLiveArenaConfig(m.arena);else sendSocket({type:"arena-config",arena:selectedArena});}
       $("playerCount").textContent=`${remotes.size+1} IN ARENA`;
       if(m.files)renderSharedFiles(m.files);
     }
-    if(m.type==="join"){addRemote(m.player);clearLobbySparringBots();$("playerCount").textContent=`${remotes.size+1} IN ARENA`;}
+    if(m.type==="join"){addRemote(m.player);const joined=remotes.get(m.player.id);if(joined)joined.voiceEnabled=!!m.player.voiceEnabled;if(joined?.voiceEnabled&&voiceEnabled)createVoiceOffer(m.player.id);clearLobbySparringBots();$("playerCount").textContent=`${remotes.size+1} IN ARENA`;}
     if(m.type==="state")updateRemote(m.player);
+    if(m.type==="voice-status")onRemoteVoiceStatus(m.id,m.enabled);
+    if(m.type==="voice-signal")handleVoiceSignal(m.from,m.signal);
     if(m.type==="name-update"){
       if(m.names&&typeof m.names==="object"){
         for(const [playerId,displayName] of Object.entries(m.names)){
@@ -2467,7 +2524,7 @@ async function connectLAN(){
     if(m.type==="world-config"&&mode==="world"&&typeof m.seed==="string"){worldSeed=m.seed;worldChunks.clear();updateWorldChunks();}
     if(m.type==="arena-config"&&mode!=="world")applyLiveArenaConfig(m.arena);
     if(m.type==="leave"){
-      removeRemote(m.id);currentMusicByPlayer.delete(m.id);
+      onRemoteVoiceStatus(m.id,false);removeRemote(m.id);currentMusicByPlayer.delete(m.id);
       if(mode==="lan"&&remotes.size===0)ensureLobbySparringBot();
       $("playerCount").textContent=`${remotes.size+1} IN ARENA`;renderSharedFilesFromRefresh();
     }
@@ -2501,6 +2558,7 @@ async function connectLAN(){
   };
   socket.onerror=()=>{if(running&&mode==="lan")feed("Multiplayer server unavailable — check the public server URL.");if($("roomStatus"))$("roomStatus").textContent="Could not connect. Check the server URL and make sure the host is online.";};
   socket.onclose=event=>{
+    if(voiceEnabled||voicePeers.size)disableProximityVoice("");
     const reason=event?.reason||"Connection lost. Rejoin the room to reconnect.";
     if(running&&mode==="lan")feed(`Multiplayer disconnected · ${reason}`);if($("roomStatus"))$("roomStatus").textContent=reason;
     currentMusicByPlayer.clear();

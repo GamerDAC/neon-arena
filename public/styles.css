@@ -1313,3 +1313,22 @@ button,
   #shopOverlay #shopCrosshairs .crosshair-shop-info {grid-column:2;grid-row:1;}
   #shopOverlay #shopCrosshairs .crosshair-shop-card > button.shop-pack-buy {grid-column:2;grid-row:2;}
 }
+
+/* v1.9.118: repair and polish the timed ARENA BREAK shop dialog */
+#shopAdOverlay{box-sizing:border-box;position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow-y:auto}
+#shopAdOverlay.hidden{display:none!important}
+#shopAdOverlay .shop-ad-backdrop{position:absolute;inset:0;background:rgba(3,6,20,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#shopAdOverlay .shop-ad-card{box-sizing:border-box;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:0;width:min(480px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;margin:auto;padding:clamp(22px,5vw,34px);border:1px solid rgba(112,245,255,.85);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#3d347e 0%,#1c244b 48%,#0b1229 100%);box-shadow:0 0 0 1px rgba(122,82,255,.25),0 18px 70px rgba(0,0,0,.7),0 0 38px rgba(55,223,255,.22);text-align:center;color:#fff}
+#shopAdOverlay .shop-ad-eyebrow{display:block;margin:0 0 5px;color:#8df8ff;font:900 10px/1.4 Orbitron,sans-serif;letter-spacing:2px}
+#shopAdOverlay .shop-ad-art{display:flex;justify-content:center;align-items:center;gap:12px;margin:15px 0 12px}
+#shopAdOverlay .shop-ad-art span{box-sizing:border-box;display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04));font-size:30px;box-shadow:inset 0 1px rgba(255,255,255,.25),0 7px 18px rgba(0,0,0,.24)}
+#shopAdOverlay .shop-ad-card h2{display:block;width:100%;margin:4px 0 9px;color:#fff;font:1000 clamp(25px,7vw,36px)/1.15 Orbitron,sans-serif;letter-spacing:.4px;text-shadow:0 0 18px rgba(84,246,255,.35);overflow-wrap:anywhere}
+#shopAdOverlay .shop-ad-card p{display:block;width:100%;max-width:360px;margin:0 auto 20px;color:#dbe7ff;font:600 16px/1.45 Rajdhani,sans-serif}
+#shopAdOverlay .shop-ad-actions{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:340px;margin:0 auto}
+#shopAdOverlay .shop-ad-actions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;margin:0;padding:12px 16px;border:1px solid rgba(255,255,255,.3);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font:900 11px/1.25 Orbitron,sans-serif;letter-spacing:.45px;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#shopAdOverlay .shop-ad-actions button.primary{border-color:#79f7ff;background:linear-gradient(100deg,#087eae,#6845c8);box-shadow:0 4px 18px rgba(66,223,255,.2)}
+#shopAdOverlay .shop-ad-actions button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+#shopAdOverlay .shop-ad-actions button:hover{filter:brightness(1.12)}
+#shopAdOverlay .shop-ad-card>small{display:block;margin:13px 0 0;color:#aebde0;font:700 8px/1.4 Orbitron,sans-serif;letter-spacing:.5px}
+@media(max-width:480px){#shopAdOverlay{padding:12px}#shopAdOverlay .shop-ad-card{width:100%;max-height:calc(100dvh - 24px);padding:22px 18px;border-radius:18px}#shopAdOverlay .shop-ad-art span{flex-basis:52px;width:52px;height:52px;font-size:27px}}
+@media(max-height:520px){#shopAdOverlay .shop-ad-card{padding:16px 20px}#shopAdOverlay .shop-ad-art{margin:8px 0}#shopAdOverlay .shop-ad-art span{width:44px;height:44px;flex-basis:44px;font-size:23px}#shopAdOverlay .shop-ad-card p{margin-bottom:12px}}

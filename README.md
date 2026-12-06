@@ -1,6 +1,18 @@
-# NEONARENA by GamerDAC v1.9.117
+# NEONARENA by GamerDAC v1.9.119
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
+## v1.9.119 Proximity voice chat
+- Added optional WebRTC voice chat to online rooms with microphone permission requested only after the player presses the voice button.
+- Voice is opt-in for each player. Players must enable their microphones to join voice chat.
+- Incoming voice volume fades with player distance and becomes silent beyond 24 in-game units.
+- Added same-room server signaling, ICE candidate buffering, disconnect cleanup, and hosted plus standalone browser support.
+- Requires HTTPS, a supported browser, microphone permission, and network paths that permit WebRTC. Some restrictive networks may prevent peer-to-peer voice connections.
+
+## v1.9.118 Arena Break notification fix
+- Reworked the timed ARENA BREAK shop dialog layout with stronger style scoping to prevent global button and layout rules from breaking it.
+- Improved mobile sizing, safe-area spacing, short-screen scrolling, button wrapping, contrast, and keyboard focus visibility.
+- Preserved the existing five-minute bot-match promotion schedule and No Shop Ads behavior.
+
 
 ## v1.9.117 chat notifications
 - Added a pop-up notification whenever another player sends a multiplayer chat message.
