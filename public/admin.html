@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b16"><title>GamerDAC Admin | NEONARENA</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><div><div class="eyebrow">GAMERDAC CONTROL CENTER</div><h1>NEON<span>ARENA</span> / ADMIN</h1><p id="adminIdentity">Verifying administrator session…</p></div><button id="refreshBtn" class="secondary">↻ Refresh</button></header>
+    <div id="notice" class="notice" role="status">Connecting securely…</div>
+    <section class="stats"><article><small>ONLINE NOW</small><strong id="onlineCount">—</strong></article><article><small>PLAYER ACCOUNTS</small><strong id="accountCount">—</strong></article><article><small>RECENT SECURITY EVENTS</small><strong id="eventCount">—</strong></article></section>
+    <section class="panel"><div class="section-head"><div><div class="eyebrow">LIVE ARENA</div><h2>Active players</h2></div><span class="hint">Online connections only</span></div><div class="table-wrap"><table><thead><tr><th>Player</th><th>Room</th><th>Account ID</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="activeRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+    <section class="panel"><div class="section-head"><div><div class="eyebrow">ACCOUNT MODERATION</div><h2>Player directory</h2></div><input id="playerSearch" placeholder="Search username or account ID" autocomplete="off"></div><div class="table-wrap"><table><thead><tr><th>Username</th><th>Account ID</th><th>Created</th><th>Actions</th></tr></thead><tbody id="playerRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></section>
+    <section class="columns"><div class="panel"><div class="section-head"><div><div class="eyebrow">ACCESS CONTROL</div><h2>Recent suspensions</h2></div></div><div id="banList" class="feed">Loading…</div></div><div class="panel"><div class="section-head"><div><div class="eyebrow">EVIDENCE & ACCOUNTABILITY</div><h2>Admin activity log</h2></div></div><div id="eventList" class="feed">Loading…</div></div></section>
+    <footer>All moderation actions are validated on the server and recorded in the security audit log. Session revocation closes active game connections; it does not damage or alter a player's device.</footer>
+  </main>
+  <script src="admin.js" defer></script>
+</body></html>

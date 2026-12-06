@@ -1,9 +1,19 @@
+## v1.9.123 GamerDAC Admin Console and moderation controls
+
+Adds a separate server-authorized moderation dashboard at `/admin.html`. The console uses the same Supabase sign-in session as the game and checks the administrator allowlist on every request. Configure `NEONARENA_ADMIN_EMAILS` with the exact administrator email or `NEONARENA_ADMIN_USER_IDS` with an administrator Supabase Auth UUID. These settings are server environment variables only; never put them in browser code or a public repository.
+
+The dashboard includes online-player overview, player directory, immediate game-connection disconnect, active game-session revocation, temporary or permanent account suspension, unsuspension, 30-minute security containment, recent suspensions, and security-event history. Moderation writes are recorded in `security_events` where available. The existing `NEONARENA_SHOP_TEST_MODE=true` setting is still required separately for the in-game test-wallet tools.
+
+To use it: deploy the server, sign into NEONARENA in the same browser, then open `https://YOUR-GAME-DOMAIN/admin.html`. The page reads the existing local sign-in session and does not ask for credentials a second time.
+
+**Moderation behavior:** Disconnect and session revocation close the player's current WebSocket and clear the server's active play-session record. Suspension also writes a `player_bans` row, so the server rejects subsequent game connections until the ban expires or an administrator removes it. Security containment applies a 30-minute suspension and disconnects the active connection. These controls affect NEONARENA access only; they do not alter or damage a player's device. For the audit feed, the existing `security_events` table from `supabase/schema.sql` is used.
+
 ## v1.9.121 Bot-match ads and combat perks
 - Completely removed the timed ARENA BREAK advertisement from the middle of bot matches, including its scheduler and modal.
 - Added Auto Fire as a one-time unlock for 200 premium tokens, with a $0.99 option shown as unavailable until real-money checkout is connected. Hold the fire button to fire repeatedly at the weapon's normal cooldown.
 - Added Aim Assist to the shop at a planned $7.99 price, marked unavailable until real-money checkout is connected. No charge or unlock is simulated.
 
-# NEONARENA by GamerDAC v1.9.121
+# NEONARENA by GamerDAC v1.9.123
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
 ## v1.9.120 music HUD removal

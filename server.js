@@ -101,10 +101,77 @@ function bearerToken(req) {
   return match ? match[1].trim() : "";
 }
 async function authenticatedUser(req) { return verifySupabaseToken(bearerToken(req)); }
-function isShopTestAdmin(user) {
-  if (!SHOP_TEST_MODE || !user?.id) return false;
+function isConfiguredAdmin(user) {
+  if (!user?.id) return false;
   const email = String(user.email || "").trim().toLowerCase();
   return SHOP_TEST_ADMIN_USER_IDS.has(String(user.id).toLowerCase()) || (!!email && SHOP_TEST_ADMIN_EMAILS.has(email));
+}
+function isShopTestAdmin(user) { return SHOP_TEST_MODE && isConfiguredAdmin(user); }
+async function writeAdminAudit(actor, targetUserId, eventType, details = {}) {
+  try {
+    await supabaseAdmin("security_events", {
+      method: "POST", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ user_id: targetUserId || actor.id, event_type: eventType, details: { ...details, admin_user_id: actor.id, admin_email: actor.email || null } })
+    });
+  } catch (error) { console.warn("Admin audit log failed:", error.message); }
+}
+function closePlayerConnection(userId, reason) {
+  const ws = activeAccountSockets.get(userId);
+  if (ws && ws.readyState === 1) ws.close(4001, String(reason || "Disconnected by an administrator").slice(0, 120));
+  const session = activePlaySessions.get(userId);
+  if (session?.timer) clearInterval(session.timer);
+  if (session) activePlaySessions.delete(userId);
+  return !!ws;
+}
+async function handleAdminApi(req, res, clean) {
+  try {
+    const actor = await authenticatedUser(req);
+    if (!actor) return json(res, 401, { error: "Please sign in again." });
+    if (!isConfiguredAdmin(actor)) return json(res, 403, { error: "GamerDAC admin access is not enabled for this account." });
+
+    if (req.method === "GET" && clean === "/api/admin/overview") {
+      const [profiles, bans, events] = await Promise.all([
+        supabaseAdmin("player_profiles?select=user_id,username,created_at,updated_at&order=updated_at.desc&limit=200"),
+        supabaseAdmin("player_bans?select=id,user_id,reason,created_at,expires_at,created_by&order=created_at.desc&limit=200"),
+        supabaseAdmin("security_events?select=id,user_id,event_type,details,created_at&order=created_at.desc&limit=60")
+      ]);
+      const active = [...players.values()].map(player => ({ id: player.id, userId: player.userId, name: player.name, roomCode: player.roomCode, joinedAt: player.joinedAt }));
+      return json(res, 200, { ok: true, admin: { id: actor.id, email: actor.email || null }, totals: { online: active.length, accounts: (profiles || []).length }, players: profiles || [], activePlayers: active, bans: bans || [], events: events || [] });
+    }
+
+    if (req.method === "POST" && clean === "/api/admin/player-action") {
+      const body = await readJsonBody(req, 5000);
+      const target = String(body.userId || "").toLowerCase();
+      const action = String(body.action || "");
+      const reason = String(body.reason || "Violation of NEONARENA rules").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 240);
+      if (!/^[0-9a-f-]{36}$/i.test(target)) return json(res, 400, { error: "A valid player account ID is required." });
+      if (target === actor.id.toLowerCase()) return json(res, 400, { error: "You cannot moderate your own admin account." });
+      let result = {};
+      if (action === "disconnect" || action === "revoke_sessions") {
+        const disconnected = closePlayerConnection(target, action === "disconnect" ? "Disconnected by GamerDAC moderation" : "Active game session revoked by GamerDAC");
+        result = { disconnected, message: disconnected ? "Active game connection closed." : "No active game connection was found." };
+      } else if (action === "suspend") {
+        const durationHours = Math.max(0, Math.min(87600, Math.floor(Number(body.durationHours) || 0)));
+        const expiresAt = durationHours ? new Date(Date.now() + durationHours * 3600000).toISOString() : null;
+        await supabaseAdmin("player_bans", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: target, reason, expires_at: expiresAt, created_by: actor.email || actor.id }) });
+        closePlayerConnection(target, "Account suspended by GamerDAC moderation");
+        result = { suspended: true, expiresAt };
+      } else if (action === "unsuspend") {
+        await supabaseAdmin(`player_bans?user_id=eq.${target}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+        result = { unsuspended: true };
+      } else if (action === "contain") {
+        await supabaseAdmin("player_bans", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: target, reason: `Containment: ${reason}`.slice(0, 240), expires_at: new Date(Date.now() + 30 * 60000).toISOString(), created_by: actor.email || actor.id }) });
+        closePlayerConnection(target, "Account temporarily isolated for security review");
+        result = { contained: true, expiresAt: new Date(Date.now() + 30 * 60000).toISOString() };
+      } else return json(res, 400, { error: "Unknown moderation action." });
+      await writeAdminAudit(actor, target, `admin_${action}`, { reason, ...result });
+      return json(res, 200, { ok: true, action, ...result });
+    }
+    return json(res, 404, { error: "Admin endpoint not found." });
+  } catch (error) {
+    console.error("Admin API error:", error.message);
+    return json(res, 400, { error: error.message || "Admin request failed." });
+  }
 }
 async function handleShopTestApi(req, res, clean) {
   try {
@@ -164,6 +231,7 @@ async function handleShopTestApi(req, res, clean) {
 async function handleAuthApi(req, res, clean) {
   try {
     if (clean === "/api/admin/shop-test") return void await handleShopTestApi(req, res, clean);
+    if (clean.startsWith("/api/admin/")) return void await handleAdminApi(req, res, clean);
     if (req.method === "POST" && clean === "/api/auth/signup") {
       const body = await readJsonBody(req, 5000);
       const email = String(body.email || "").trim().toLowerCase();
@@ -993,6 +1061,7 @@ wss.on("connection", async (ws, req) => {
   const initialName = names[Math.floor(Math.random() * names.length)];
   const player = {
     id,
+    userId,
     roomCode: requestedRoom,
     name: initialName,
     requestedName: initialName,
@@ -1013,6 +1082,7 @@ wss.on("connection", async (ws, req) => {
   ws.send(JSON.stringify({
     type: "welcome",
     id,
+    userId,
     roomCode: requestedRoom,
     players: [...players.values()].filter(p => p.id !== id && p.roomCode === requestedRoom).map(publicPlayer),
     music: [...currentMusic.values()].filter(item => item.roomCode === requestedRoom).map(({ roomCode, ...item }) => item),
