@@ -2416,6 +2416,13 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         </section>
 
 
+        <section class="shop-advantage-section" aria-labelledby="shopCombatPerksTitle">
+          <div class="shop-section-heading"><div><span class="shop-kicker">COMBAT ASSISTS</span><h3 id="shopCombatPerksTitle">COMBAT PERKS</h3></div><span class="shop-coming-label">OPTIONAL UPGRADES</span></div>
+          <div class="shop-advantage-grid">
+            <article class="shop-advantage-card"><div class="shop-advantage-head"><span class="shop-advantage-icon">🎯</span><strong>AIM ASSIST</strong><b class="shop-advantage-level">ONE-TIME</b></div><p>Helps guide your aim toward nearby opponents.</p><small class="shop-advantage-effect">PLANNED PRICE · $7.99</small><button type="button" class="shop-pack-buy" disabled title="Real-money checkout is not connected">COMING SOON · CHECKOUT NOT CONNECTED</button></article>
+            <article class="shop-advantage-card"><div class="shop-advantage-head"><span class="shop-advantage-icon">⚡</span><strong>AUTO FIRE</strong><b class="shop-advantage-level" id="autoFireOwnedLabel">NOT OWNED</b></div><p>Hold the fire button to keep firing automatically as your weapon cooldown allows.</p><small class="shop-advantage-effect">ONE-TIME UNLOCK · CHOOSE A PAYMENT METHOD</small><button type="button" class="shop-pack-buy" id="buyAutoFireBtn">UNLOCK · 200 TOKENS</button><button type="button" class="shop-pack-buy" disabled title="Real-money checkout is not connected">$0.99 · COMING SOON</button></article>
+          </div><p id="combatPerksStatus" class="shop-pack-status" role="status" aria-live="polite">Auto Fire works while you hold the fire button. Aim Assist will become available when checkout is connected.</p>
+        </section>
         <section class="item-path-section" aria-labelledby="itemPathTitle"><div class="shop-section-heading"><div><span class="shop-kicker">REPEATABLE REWARD TRACK</span><h3 id="itemPathTitle">ITEM PATH</h3></div><span class="shop-coming-label">FREE REWARDS · LOOPING</span></div><p class="item-path-intro">Claim the first reward free, unlock the $1.99 step, then collect the free rewards that follow. The path restarts when you finish it.</p><div id="shopItemPath" class="item-path-grid" aria-live="polite"></div><p id="itemPathStatus" class="shop-pack-status" role="status" aria-live="polite">Your progress is saved to your player profile.</p></section>
         <div class="shop-section-title">WEAPON LOCKER <small>Permanent unlocks · tap to equip</small></div>
         <div id="shopWeapons" class="shop-items weapon-items"></div>
@@ -2445,20 +2452,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="shopNote" class="note" aria-live="polite">Pick up coins and rare tokens during a match to shop.</div>
       </div>
     </div>
-    <div id="shopAdOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="shopAdTitle" aria-describedby="shopAdDescription">
-      <div class="shop-ad-backdrop"></div>
-      <section class="shop-ad-card">
-        <span class="shop-ad-eyebrow">NEONARENA MARKETPLACE</span>
-        <div class="shop-ad-art" aria-hidden="true"><span>🪙</span><span>🟣</span><span>⚡</span></div>
-        <h2 id="shopAdTitle">ARENA BREAK!</h2>
-        <p id="shopAdDescription">Check out coin bundles, premium tokens, new gear and special shop offers.</p>
-        <div class="shop-ad-actions">
-          <button id="shopAdVisitBtn" class="primary" type="button">VISIT THE SHOP</button>
-          <button id="shopAdCloseBtn" type="button">CLOSE AD &amp; CONTINUE</button>
-        </div>
-        <small>Shop promotion · No external advertisement</small>
-      </section>
-    </div>
+    
     <div id="inventoryOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
       <div class="inventory-panel">
         <div class="inventory-head"><div><span class="pause-kicker">PLAYER INVENTORY</span><h2 id="inventoryTitle">INVENTORY</h2><p>Weapons, supplies, and quick-use items.</p></div><button id="closeInventoryBtn" type="button" aria-label="Close inventory">✕</button></div>

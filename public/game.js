@@ -2016,8 +2016,21 @@ function itemPathTestAdmin(){return typeof SHOP_TEST_ADMIN==="function"&&SHOP_TE
 function itemPathState(){const raw=careerProfile.itemPath&&typeof careerProfile.itemPath==="object"?careerProfile.itemPath:{};return {step:Math.max(0,Math.min(5,Math.floor(Number(raw.step)||0))),cycle:Math.max(1,Math.floor(Number(raw.cycle)||1))};}
 function renderItemPath(){const host=$("shopItemPath");if(!host)return;host.replaceChildren();const state=itemPathState(),item=ITEM_PATH_STEPS[state.step];ITEM_PATH_STEPS.forEach((entry,index)=>{const card=document.createElement("article");card.className=`item-path-card${index===state.step?" current":""}${index<state.step?" done":""}`;const step=document.createElement("span");step.className="path-step";step.textContent=`CYCLE ${state.cycle} · STEP ${index+1}`;const name=document.createElement("strong");name.textContent=entry.name;const detail=document.createElement("small");detail.textContent=`${entry.detail} · ${entry.reward}`;const action=document.createElement("button");action.type="button";action.dataset.itemPathStep=String(index);if(index<state.step){action.textContent="CLAIMED ✓";action.disabled=true;}else if(index>state.step){action.textContent="LOCKED";action.disabled=true;}else if(entry.kind==="paid"){action.textContent=itemPathTestAdmin()?"TEST UNLOCK · $1.99":"$1.99 · CHECKOUT COMING SOON";action.disabled=!itemPathTestAdmin();}else action.textContent="CLAIM FREE";card.append(step,name,detail,action);host.append(card);});const status=$("itemPathStatus");if(status)status.textContent=`CYCLE ${state.cycle} · STEP ${state.step+1} OF ${ITEM_PATH_STEPS.length}${item.kind==="paid"&&!itemPathTestAdmin()?" · REAL-MONEY CHECKOUT IS NOT CONNECTED, SO THIS STEP CANNOT BE PURCHASED YET.":" · Progress saves with your player profile."}`;}
 function claimItemPathStep(index){const state=itemPathState(),entry=ITEM_PATH_STEPS[state.step];if(index!==state.step||!entry)return;if(entry.kind==="paid"&&!itemPathTestAdmin()){const status=$("itemPathStatus");if(status)status.textContent="REAL-MONEY CHECKOUT IS NOT CONNECTED. No charge was made and this reward was not unlocked.";return;}if(entry.coins)coins+=entry.coins;if(entry.tokens)tokens+=entry.tokens;state.step++;if(state.step>=ITEM_PATH_STEPS.length){state.step=0;state.cycle++;}careerProfile.itemPath=state;saveWallet();saveProfile();updateWalletUI();renderItemPath();showRewardToast("ITEM PATH REWARD",`${entry.reward} CLAIMED` ,"xp");}
+function updateCombatPerksUI(){
+ const owned=careerProfile.autoFireOwned===true;
+ const label=$("autoFireOwnedLabel"),button=$("buyAutoFireBtn"),status=$("combatPerksStatus");
+ if(label)label.textContent=owned?"OWNED":"NOT OWNED";
+ if(button){button.disabled=owned||tokens<200;button.textContent=owned?"OWNED · AUTO FIRE":tokens<200?"NEED 200 TOKENS":"UNLOCK · 200 TOKENS";}
+ if(status)status.textContent=owned?"AUTO FIRE UNLOCKED · HOLD FIRE TO USE IT.":"Unlock Auto Fire once for 200 premium tokens. Aim Assist will be available when checkout is connected.";
+}
+function buyAutoFire(){
+ if(careerProfile.autoFireOwned===true)return;
+ if(tokens<200){const status=$("combatPerksStatus");if(status)status.textContent="You need 200 premium tokens to unlock Auto Fire.";return;}
+ tokens-=200;careerProfile.autoFireOwned=true;saveWallet();saveProfile();updateWalletUI();updateCombatPerksUI();
+ const status=$("combatPerksStatus");if(status)status.textContent="AUTO FIRE UNLOCKED! Hold the fire button during a match to keep firing.";
+}
 function updateShopUI(){
-  updateWalletUI();renderItemPath();renderWeaponShop();renderShopAdvantageUpgrades();renderCrosshairShop();renderWeaponSkinShop();
+  updateWalletUI();renderItemPath();renderWeaponShop();renderShopAdvantageUpgrades();renderCrosshairShop();renderWeaponSkinShop();updateCombatPerksUI();
   const noAds=careerProfile.shopNoAds===true,pass=hasShopSeasonPass();
   $("shopOverlay")?.classList.toggle("shop-no-promos",noAds);
   const noAdsState=$("noAdsPackageState"),passState=$("seasonPassPackageState"),perks=$("shopPerksStatus");
@@ -2234,29 +2247,6 @@ function initMobileControls(){
   slideButton?.addEventListener("pointerdown",event=>{event.preventDefault();if(!running||paused)return;slideButton.setPointerCapture?.(event.pointerId);keys.ShiftLeft=true;slideButton.classList.add("is-held");});
   ["pointerup","pointercancel","lostpointercapture"].forEach(type=>slideButton?.addEventListener(type,releaseSlide));
 }
-let shopAdElapsedMs=0,shopAdShowing=false,shopAdSchedulerStarted=false;
-function hideShopAd(resume=true){
-  const overlay=$("shopAdOverlay");if(!overlay)return;
-  overlay.classList.add("hidden");shopAdShowing=false;shopAdElapsedMs=0;
-  if(resume&&running&&paused&&pauseSource==="shop-ad")resumeGame();
-}
-function showShopAd(){
-  if(!running||mode!=="bots"||paused||careerProfile.shopNoAds===true||shopAdShowing)return;
-  const overlay=$("shopAdOverlay");if(!overlay)return;
-  pauseGame("shop-ad");shopAdShowing=true;overlay.classList.remove("hidden");
-}
-function initShopAdScheduler(){
-  if(shopAdSchedulerStarted)return;shopAdSchedulerStarted=true;
-  window.setInterval(()=>{
-    if(!running||mode!=="bots"||paused||careerProfile.shopNoAds===true){if(careerProfile.shopNoAds===true)shopAdElapsedMs=0;return;}
-    shopAdElapsedMs+=1000;
-    if(shopAdElapsedMs>=300000)showShopAd();
-  },1000);
-  $("shopAdCloseBtn")?.addEventListener("click",()=>hideShopAd(true));
-  $("shopAdVisitBtn")?.addEventListener("click",()=>{
-    hideShopAd(false);if(running&&paused&&pauseSource==="shop-ad")pauseSource="shop";openShop();
-  });
-}
 async function runShopAdminTest(payload, statusNode, button){
   if(!SHOP_TEST_ADMIN()||!statusNode||!button)return;
   button.disabled=true;statusNode.textContent="Updating your test wallet…";
@@ -2327,7 +2317,6 @@ function initRhythmRush(){ $("rhythmModeBtn")?.addEventListener("click",openRhyt
 function initGameOverlays(){
   window.addEventListener("neon-auth-ready",()=>{initShopAdminTestTools();updateShopUI();});
   window.addEventListener("neon-auth-signout",()=>{initShopAdminTestTools();updateShopUI();});
-  initShopAdScheduler();
   const shopOverlay=$("shopOverlay");
   if(shopOverlay&&shopOverlay.parentElement!==document.body)document.body.append(shopOverlay);
   initShopAdminTestTools();
@@ -2355,6 +2344,7 @@ function initGameOverlays(){
   applyTheme(activeTheme);
   $("copyRoomInvitePauseBtn")?.addEventListener("click",copyRoomInvite);
   $("shopItems").addEventListener("click",event=>{const button=event.target.closest("[data-item]");if(button)buyShopItem(button.dataset.item);});
+  $("buyAutoFireBtn")?.addEventListener("click",buyAutoFire);
   $("shopWeapons").addEventListener("click",event=>{const button=event.target.closest("[data-weapon]");if(button&&!button.disabled)buyWeapon(button.dataset.weapon);});
   $("shopItemPath")?.addEventListener("click",event=>{const button=event.target.closest("[data-item-path-step]");if(button&&!button.disabled)claimItemPathStep(Number(button.dataset.itemPathStep));});
   $("shopPermanentUpgrades")?.addEventListener("click",event=>{const button=event.target.closest("[data-shop-upgrade]");if(button&&!button.disabled)buyShopAdvantageUpgrade(button.dataset.shopUpgrade);});
@@ -3343,6 +3333,7 @@ function renderRemoteShot(message){
   mesh.position.set(o.x,o.y,o.z).addScaledVector(direction,.8);scene.add(mesh);
   shots.push({mesh,dir:direction,life:.65,hit:true,remote:true,damage:0,speed:48});
 }
+let primaryFireHeld=false;
 function fire(){
   const weapon=getActiveWeapon(),now=performance.now();const effectiveCooldown=Math.max(115,weapon.cooldown*shopFireRateMultiplier());if(now-lastShot<effectiveCooldown)return;lastShot=now;sfx("shot");
   gunKick=Math.min(.42,gunKick+.13+(weapon.pellets>1?.035:0));triggerCameraShake(.19);
@@ -3418,6 +3409,7 @@ function findWallContact(entity,radius=BOT_RADIUS,height=1.85){
 }
 function wallJumpBurst(position,color=0x54f6ff){for(let i=0;i<7;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));mesh.position.copy(position);scene.add(mesh);particles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*2.5,(Math.random()-.5)*3),life:.28});}}
 function update(dt){
+  if(primaryFireHeld&&careerProfile.autoFireOwned===true&&running&&!paused&&mode!=="world")fire();
   if(mode==="world"){
     updateWorldChunks();worldMineCooldown=Math.max(0,worldMineCooldown-dt);if(worldMiningHeld&&worldMineCooldown<=0){worldMineOrBuild(false);worldMineCooldown=worldMineInterval();}
     worldClockSeconds+=dt;const worldCycle=worldClockSeconds%240,worldNight=worldCycle>=165;const darkBiome=["DENSE FOREST","TAIGA","SWAMPLAND"].includes(worldBiomeLabel);const worldSanityDrain=(worldNight?.12:.025)*(darkBiome?1.45:1);
@@ -3881,7 +3873,7 @@ async function start(which,minigameId=null){
     for(const remote of remotes.values())scene?.remove(remote.group);remotes.clear();
     renderer.domElement.remove();renderer.dispose();renderer=null;scene=null;camera=null;player=null;
   }
-  mode=which;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldClockSeconds=0;worldWasNight=false;worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=getMaxShield();stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
+  mode=which;gripHeld=false;gripHeld=false;worldMiningHeld=false;worldMineCooldown=0;worldCraftingOpen=false;const staleCraftPanel=$("worldCraftingPanel");if(staleCraftPanel){staleCraftPanel.classList.add("hidden");staleCraftPanel.style.display="none";}activeMinigame=minigameId;if(which==="world"){worldClockSeconds=0;worldWasNight=false;worldSeed=(($("worldSeedInput")?.value||"NEON-001").trim()||"NEON-001").slice(0,28);worldChunks.clear();worldBlockMeshes=[];try{worldPlacedBlocks=JSON.parse(localStorage.getItem("neonWorldPlacedBlocks:"+worldSeed)||"[]");worldTools={axe:false,pickaxe:false,craftingTable:0,...JSON.parse(localStorage.getItem("neonWorldTools:"+worldSeed)||"{}")} ;worldExpedition={mined:0,biomes:["PLAINS"],crafted:0,rewardClaimed:false,...JSON.parse(localStorage.getItem("neonWorldExpedition:"+worldSeed)||"{}")} ;}catch{worldPlacedBlocks=[];worldTools={axe:false,pickaxe:false,craftingTable:0};}}deathInProgress=false;recordCareer("matches");matchKills=0;matchDeaths=0;matchDamage=0;matchEmotes=0;$("killFeed")?.replaceChildren();$("mvpAward")?.classList.add("hidden");minigameFinished=false;minigameProgress=0;pauseStartedAt=0;pauseSource=null;running=true;paused=false;cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");$("settingsOverlay")?.classList.add("hidden");collectionStreak=0;collectionStreakUntil=0;updateComboHUD();networkAccum=0;obstacles=[];bots=[];shots=[];particles=[];lootItems=[];tacticalProjectiles=[];itemSpawners=[];arenaSpawnerGroup=null;cameraShake=0;gunKick=0;lastBlurPosition=null;playerTrailTimer=0;playerTrailHue=0;lastTrailPosition=null;currentMusicByPlayer.clear();health=100;shield=getMaxShield();stamina=100;sanity=100;score=0;matchStartedAt=performance.now();lastSurvivalXpAt=matchStartedAt;lastHudUpdate=0;speedBoostUntil=magnetBoostUntil=damageBoostUntil=0;speedBoostMultiplier=1.4;$("score").textContent="00";updateMatchRank();updateWalletUI();closeShop();
   $("menu").classList.add("hidden");$("gameUI").classList.remove("hidden");$("gameUI").style.zIndex="1";$("mobileControls").classList.toggle("hidden",!mobileModeEnabled);
   $("minigameEndOverlay").classList.add("hidden");$("minigameHUD").classList.toggle("hidden",!activeMinigame);$("worldMaterials")?.classList.toggle("hidden",which!=="world");
   const modeName=which==="bots"?"BOT SKIRMISH":which==="potato"?"POTATO MODE":which==="parkour"?"PARKOUR RUN":which==="world"?`WORLD MODE · SEED ${worldSeed}`:"ONLINE FREE-FOR-ALL";
@@ -3905,7 +3897,7 @@ async function start(which,minigameId=null){
   if($("hint"))$("hint").style.display="none";
 }
 function stop(){endNeonPlaySession();gripHeld=false;$("touchGrip")?.classList.remove("is-held");worldMiningHeld=false;worldCraftingOpen=false;const craftPanel=$("worldCraftingPanel");if(craftPanel){craftPanel.classList.add("hidden");craftPanel.style.display="none";}
-  running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;shopAdElapsedMs=0;shopAdShowing=false;$("shopAdOverlay")?.classList.add("hidden");
+  running=false;paused=false;pauseSource=null;activeMinigame=null;minigameFinished=false;
   clearParkourCheckpoints();if(parkourPreviousArena){selectedArena=parkourPreviousArena;parkourPreviousArena=null;updateActiveArenaLabel();}
   $("minigameHUD").classList.add("hidden");$("minigameEndOverlay").classList.add("hidden");cancelAnimationFrame(gameRaf);gameRaf=0;$("pauseOverlay").classList.add("hidden");
   if(socket){stopAnnouncingMusic();socket.close();socket=null;}
@@ -3934,7 +3926,6 @@ initDeviceFormFactor();
 initRhythmRush();
 initGameOverlays();
 window.addEventListener("keydown",e=>{
-  if(shopAdShowing){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;}
   // Chat gets first priority, even if the match has paused or lost focus.
   if((e.key==="Escape"||e.code==="Escape")&&$("chatPanel")?.classList.contains("chat-open")){
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setChatOpen(false);return;
@@ -4010,10 +4001,10 @@ document.addEventListener("mousedown",event=>{if(!running||paused||mobileModeEna
   if(event.button===0){event.preventDefault();worldMiningHeld=true;if(!document.pointerLockElement)renderer?.domElement.requestPointerLock?.();return;}
   if(event.button===2){event.preventDefault();worldMineOrBuild(true);return;}
   return;
- }if(event.button!==0)return;if(!document.pointerLockElement){renderer?.domElement.requestPointerLock?.();return;}fire();});
-document.addEventListener("mouseup",event=>{if(event.button===0)worldMiningHeld=false;if(event.button===2)gripHeld=false;});
+ }if(event.button!==0)return;if(!document.pointerLockElement){renderer?.domElement.requestPointerLock?.();return;}primaryFireHeld=true;fire();});
+document.addEventListener("mouseup",event=>{if(event.button===0){primaryFireHeld=false;worldMiningHeld=false;}if(event.button===2)gripHeld=false;});
 document.addEventListener("contextmenu",event=>{if(running)event.preventDefault();});
-window.addEventListener("blur",()=>{worldMiningHeld=false;gripHeld=false;$("touchGrip")?.classList.remove("is-held");});
+window.addEventListener("blur",()=>{primaryFireHeld=false;worldMiningHeld=false;gripHeld=false;$("touchGrip")?.classList.remove("is-held");});
 document.addEventListener("pointerlockchange",()=>{
   if($("hint"))$("hint").style.display="none";
   // On desktop, losing pointer lock while actively playing should pause rather

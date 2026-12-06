@@ -1,4 +1,9 @@
-# NEONARENA by GamerDAC v1.9.120
+## v1.9.121 Bot-match ads and combat perks
+- Completely removed the timed ARENA BREAK advertisement from the middle of bot matches, including its scheduler and modal.
+- Added Auto Fire as a one-time unlock for 200 premium tokens, with a $0.99 option shown as unavailable until real-money checkout is connected. Hold the fire button to fire repeatedly at the weapon's normal cooldown.
+- Added Aim Assist to the shop at a planned $7.99 price, marked unavailable until real-money checkout is connected. No charge or unlock is simulated.
+
+# NEONARENA by GamerDAC v1.9.121
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
 ## v1.9.120 music HUD removal

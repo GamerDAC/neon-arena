@@ -1347,3 +1347,7 @@ button,
 #shopAdOverlay:not(.hidden) .shop-ad-actions{position:static!important;display:grid!important;grid-template-columns:1fr!important;gap:10px!important;width:100%!important;max-width:340px!important;margin:0 auto!important}
 #shopAdOverlay:not(.hidden) .shop-ad-actions button{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:12px 16px!important;white-space:normal!important;transform:none!important}
 @media(max-width:480px){#shopAdOverlay:not(.hidden){padding:12px!important}#shopAdOverlay:not(.hidden)>.shop-ad-card{width:100%!important;max-height:calc(100dvh - 24px)!important;padding:22px 18px!important;border-radius:18px!important}}
+
+/* Combat perks shop cards */
+#shopOverlay .shop-advantage-card button:disabled{opacity:.62;cursor:not-allowed;filter:saturate(.55)}
+#combatPerksStatus{min-height:1.4em}
