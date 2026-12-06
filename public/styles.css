@@ -1335,3 +1335,111 @@ button,
 
 /* The in-game music status OSD is intentionally hidden. Music controls remain available. */
 #musicHUD{display:none!important}
+
+
+/* FINAL SHOP PROMOTION LAYOUT GUARD
+   Keep the timed Arena Break promotion in a true centered modal, above the game HUD.
+   These high-specificity rules protect it from the game's global HUD/button styles. */
+#shopAdOverlay:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+  overflow: auto !important;
+  background: rgba(3, 6, 20, .86) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  isolation: isolate !important;
+}
+#shopAdOverlay.hidden { display: none !important; }
+#shopAdOverlay:not(.hidden) > .shop-ad-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  background: rgba(3, 6, 20, .86) !important;
+}
+#shopAdOverlay:not(.hidden) > .shop-ad-card {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+  width: min(480px, 100%) !important;
+  min-width: 0 !important;
+  max-width: 480px !important;
+  max-height: calc(100dvh - 32px) !important;
+  margin: auto !important;
+  padding: clamp(22px, 5vw, 34px) !important;
+  overflow: auto !important;
+  border: 1px solid rgba(112, 245, 255, .85) !important;
+  border-radius: 22px !important;
+  background: radial-gradient(ellipse at 50% 0%, #3d347e 0%, #1c244b 48%, #0b1229 100%) !important;
+  box-shadow: 0 0 0 1px rgba(122,82,255,.25), 0 18px 70px rgba(0,0,0,.7), 0 0 38px rgba(55,223,255,.22) !important;
+  color: #fff !important;
+  text-align: center !important;
+  font-family: inherit !important;
+}
+#shopAdOverlay:not(.hidden) .shop-ad-eyebrow,
+#shopAdOverlay:not(.hidden) .shop-ad-card h2,
+#shopAdOverlay:not(.hidden) .shop-ad-card p,
+#shopAdOverlay:not(.hidden) .shop-ad-card > small {
+  position: relative !important;
+  inset: auto !important;
+  float: none !important;
+  transform: none !important;
+  text-align: center !important;
+}
+#shopAdOverlay:not(.hidden) .shop-ad-art {
+  position: static !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin: 15px 0 12px !important;
+}
+#shopAdOverlay:not(.hidden) .shop-ad-actions {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 340px !important;
+  margin: 0 auto !important;
+}
+#shopAdOverlay:not(.hidden) .shop-ad-actions button {
+  position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  white-space: normal !important;
+  transform: none !important;
+}
+@media (max-width: 480px) {
+  #shopAdOverlay:not(.hidden) { padding: 12px !important; }
+  #shopAdOverlay:not(.hidden) > .shop-ad-card {
+    width: 100% !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 22px 18px !important;
+    border-radius: 18px !important;
+  }
+}
