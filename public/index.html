@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070b18">
-  <title>NEONARENA by GamerDAC v1.9.127 | Online FPS</title>
+  <title>NEONARENA by GamerDAC v1.9.128 | Online FPS</title>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;600;700&display=swap');
 :root{--cyan:#54f6ff;--pink:#ff4eaa;--ink:#070b18;--panel:rgba(12,20,39,.91)}
@@ -1320,6 +1320,12 @@ html,body{width:100%;height:100%;}
 
 
 .portfolio-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:11px 16px;border:1px solid rgba(84,246,255,.72);border-radius:9px;background:linear-gradient(135deg,rgba(8,34,59,.96),rgba(39,13,55,.96));color:#eaffff!important;text-decoration:none!important;font:800 10px/1.2 Orbitron,Arial,sans-serif;letter-spacing:1.1px;text-shadow:0 0 8px rgba(84,246,255,.42);box-shadow:0 0 14px rgba(84,246,255,.16),inset 0 0 12px rgba(255,78,170,.08);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.portfolio-link:hover{transform:translateY(-1px);border-color:#ff4eaa;box-shadow:0 0 20px rgba(84,246,255,.3),0 0 12px rgba(255,78,170,.2)}.screen>.portfolio-link{margin-top:0}.pause-portfolio-link{width:100%;margin-top:2px}
+
+.portfolio-image-button{display:flex;align-items:center;justify-content:center;width:min(100%,460px);margin:14px auto 4px;padding:0;border:1px solid rgba(65,255,0,.72);border-radius:14px;overflow:hidden;background:#020806;box-shadow:0 0 18px rgba(55,255,0,.18),inset 0 0 18px rgba(55,255,0,.08);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.portfolio-image-button img{display:block;width:100%;height:auto;max-height:190px;object-fit:cover;object-position:center 48%}
+.portfolio-image-button:hover{transform:translateY(-2px);border-color:#b2ff00;box-shadow:0 0 28px rgba(75,255,0,.38)}
+.portfolio-image-button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.pause-actions .portfolio-image-button{display:none}
 </style>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -2302,8 +2308,8 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <a class="portfolio-link" href="https://gamerdac.github.io" target="_blank" rel="noopener noreferrer">↗ VISIT GAMERDAC PORTFOLIO</a>
-    <div class="footer">NEONARENA BY GAMERDAC · v1.9.127 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC PAUSE · E INVENTORY · MOBILE MODE</div>
+    <a class="portfolio-image-button" href="https://gamerdac.github.io" target="_blank" rel="noopener noreferrer" aria-label="Visit GamerDAC main portfolio"><img src="gamerdac-portfolio.webp" alt="GamerDAC portfolio" loading="lazy"></a>
+    <div class="footer">NEONARENA BY GAMERDAC · v1.9.128 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC PAUSE · E INVENTORY · MOBILE MODE</div>
     <div id="neonAccountBadge" class="neon-account-badge hidden"><span id="neonAccountEmail">SIGNED IN</span><button id="neonSignOutBtn" type="button">SIGN OUT</button></div>
     <div class="neon-account-entry-wrap">
       <button id="neonAccountEntryBtn" class="neon-account-entry-btn" type="button">LOG IN / SIGN UP</button>
@@ -2370,7 +2376,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <button id="gameMobileModeBtn" type="button">MOBILE MODE</button>
     <button id="settingsBtn" type="button">⚙ SETTINGS</button>
     <div id="pauseOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-      <div class="pause-panel"><span class="pause-kicker">ARENA PAUSED</span><h2 id="pauseTitle">TAKE A BREATHER</h2><p>Your match is frozen. Your loot and progress are safe.</p><p id="pauseRoomInfo" class="pause-room-info hidden">ONLINE ROOM <strong id="pauseRoomCode"></strong></p><div class="pause-actions"><button id="resumeBtn" class="primary" type="button">▶ RESUME MATCH</button><button id="pauseShopBtn" type="button">◈ OPEN SHOP</button><button id="pauseSettingsBtn" type="button">⚙ GRAPHICS SETTINGS</button><button id="pauseLeaveBtn" type="button">LEAVE MATCH</button><a id="pausePortfolioLink" class="portfolio-link pause-portfolio-link" href="https://gamerdac.github.io" target="_blank" rel="noopener noreferrer">↗ GAMERDAC PORTFOLIO</a><button id="copyRoomInvitePauseBtn" class="hidden" type="button">COPY ROOM INVITE</button></div><small>TIP: PRESS ESC OR P TO PAUSE OR RESUME</small></div>
+      <div class="pause-panel"><span class="pause-kicker">ARENA PAUSED</span><h2 id="pauseTitle">TAKE A BREATHER</h2><p>Your match is frozen. Your loot and progress are safe.</p><p id="pauseRoomInfo" class="pause-room-info hidden">ONLINE ROOM <strong id="pauseRoomCode"></strong></p><div class="pause-actions"><button id="resumeBtn" class="primary" type="button">▶ RESUME MATCH</button><button id="pauseShopBtn" type="button">◈ OPEN SHOP</button><button id="pauseSettingsBtn" type="button">⚙ GRAPHICS SETTINGS</button><button id="pauseLeaveBtn" type="button">LEAVE MATCH</button><button id="copyRoomInvitePauseBtn" class="hidden" type="button">COPY ROOM INVITE</button></div><small>TIP: PRESS ESC OR P TO PAUSE OR RESUME</small></div>
     </div>
     <div id="settingsOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-panel"><div class="settings-head"><div><span class="pause-kicker">PERFORMANCE CONTROL</span><h2 id="settingsTitle">GRAPHICS SETTINGS</h2><p>Choose the visual preset that best fits your device.</p></div><label class="setting-row"><input id="killFeedToggle" type="checkbox" checked> SHOW KILL FEED</label>
