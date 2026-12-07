@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070b18">
-  <title>NEONARENA by GamerDAC v1.9.126 | Online FPS</title>
+  <title>NEONARENA by GamerDAC v1.9.127 | Online FPS</title>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;600;700&display=swap');
 :root{--cyan:#54f6ff;--pink:#ff4eaa;--ink:#070b18;--panel:rgba(12,20,39,.91)}
@@ -1307,7 +1307,7 @@ html,body{width:100%;height:100%;}
 @media(max-width:600px){.community-forum-overlay{padding:6px}.community-forum-shell{width:100%;height:96vh;padding:14px}.forum-toolbar{flex-direction:column}.community-forum-header h2{font-size:14px}.forum-composer-actions button,.forum-toolbar button{min-height:38px}}
 
 
-/* v1.9.126: Minecraft-inspired inventory + paired chat/inventory controls */
+/* v1.9.127: Minecraft-inspired inventory + paired chat/inventory controls */
 #gameUI #inventoryBtn{right:355px;top:17px;left:auto;min-height:46px;padding:12px 15px}
 #gameUI #chatToggleBtn{
   position:absolute;top:17px;right:518px;left:auto;bottom:auto;z-index:32;
@@ -2050,212 +2050,6 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .chat-toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-14px);z-index:10000;width:min(420px,calc(100vw - 28px));padding:12px 16px;border:1px solid #54f6ff;border-radius:12px;background:linear-gradient(135deg,rgba(5,22,39,.97),rgba(10,48,68,.97));box-shadow:0 10px 34px #000b,0 0 18px #54f6ff33;color:#eaffff;font:600 13px/1.4 Arial,sans-serif;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease}.chat-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}.chat-toast strong{display:block;color:#62f5ff;font:800 10px/1.4 Arial,sans-serif;letter-spacing:1.5px;margin-bottom:3px}.chat-toast span{display:block;overflow-wrap:anywhere}
 </style>
   <style id="hideMusicHud">#musicHUD{display:none!important}</style>
-<style>
-/* NEONARENA v1.9.126 — Crafted visual system
-   Intent: a designed indie-arena interface, not a pile of neon widgets.
-   Keep the signature cyan, but reserve glow for live/interactive states. */
-:root{
-  color-scheme:dark;
-  --craft-bg:#080d14;
-  --craft-surface:#101923;
-  --craft-raised:#152331;
-  --craft-line:#293b49;
-  --craft-line-soft:rgba(151,183,199,.16);
-  --craft-ink:#f1f4f2;
-  --craft-muted:#9aabb2;
-  --craft-cyan:#75e7e5;
-  --craft-coral:#ff9a76;
-  --craft-lime:#c4e58b;
-  --craft-radius:14px;
-  --craft-shadow:0 18px 55px rgba(0,0,0,.34);
-}
-html{background:var(--craft-bg)}
-body{
-  color:var(--craft-ink);
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(58,126,130,.13),transparent 34rem),
-    radial-gradient(ellipse at 92% 86%,rgba(162,94,75,.10),transparent 30rem),
-    var(--craft-bg);
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  letter-spacing:.005em;
-}
-body:before{
-  opacity:.24;
-  background-image:linear-gradient(rgba(170,207,209,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(170,207,209,.045) 1px,transparent 1px);
-  background-size:48px 48px;
-  mask-image:linear-gradient(to bottom,black,transparent 72%);
-}
-body:after{opacity:.45}
-.screen{
-  width:100%;min-height:100vh;height:100dvh;justify-content:flex-start;
-  gap:15px;padding:34px 20px 52px;overflow-x:hidden;
-}
-.brand{
-  width:min(100%,760px);margin:8px auto 2px;
-  color:#f3f5f0;font:900 clamp(34px,6vw,58px)/.98 Inter,ui-sans-serif,system-ui,sans-serif;
-  letter-spacing:.105em;text-shadow:none;text-align:left;
-}
-.brand span{color:var(--craft-cyan)}
-.brand small{display:inline-block;margin:12px 12px 0 0;color:#91a6ad;font:700 9px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.19em;text-transform:uppercase}
-.brand small:first-of-type{display:block;color:var(--craft-coral);font-size:10px;letter-spacing:.22em}
-.panel{
-  width:min(760px,100%);padding:25px clamp(18px,3.2vw,30px);
-  border:1px solid var(--craft-line);border-radius:var(--craft-radius);
-  background:linear-gradient(145deg,rgba(19,31,42,.97),rgba(12,20,29,.98));
-  box-shadow:var(--craft-shadow);backdrop-filter:blur(12px);overflow:visible;
-}
-.panel:before{left:26px;top:0;width:54px;height:2px;background:var(--craft-coral)}
-h1,h2,h3,h4{font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.035em;text-shadow:none}
-h1{font-size:clamp(19px,3vw,24px);font-weight:850}
-h2{font-size:13px;font-weight:850;letter-spacing:.12em}
-h3{font-size:13px;font-weight:800}
-.muted{color:var(--craft-muted);font-size:14px;line-height:1.55}
-label{color:#b9c9cb;font:750 10px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.11em}
-input:not([type=file]),select,textarea{
-  border:1px solid #354957;border-radius:8px;background:#0a121b;color:#f4f5ef;
-  padding:12px 13px;font:550 15px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;
-  transition:border-color .18s,background .18s,box-shadow .18s;
-}
-input:not([type=file]):focus,select:focus,textarea:focus{border-color:var(--craft-cyan);background:#0c1821;box-shadow:0 0 0 3px rgba(117,231,229,.10);outline:0}
-button{
-  min-height:40px;padding:10px 14px;border:1px solid #405462;border-radius:8px;
-  background:linear-gradient(180deg,#1a2a37,#14212c);color:#e9f0ed;
-  font:800 9px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.105em;
-  box-shadow:0 2px 0 rgba(0,0,0,.2);transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
-}
-button:hover{border-color:var(--craft-cyan);background:#203541;box-shadow:0 5px 18px rgba(0,0,0,.2)}
-button:active{transform:translateY(1px);box-shadow:none}
-button.primary,.actions button.primary,.studio-actions .primary{
-  color:#081416;border-color:var(--craft-cyan);
-  background:linear-gradient(115deg,#8cebe3,#b9e9b1);box-shadow:0 4px 0 #3b7774;
-}
-button.primary:hover{background:linear-gradient(115deg,#b0fff4,#d0f5b9);box-shadow:0 6px 22px rgba(117,231,229,.17)}
-button:focus-visible,a:focus-visible{outline:2px solid var(--craft-coral);outline-offset:3px}
-.actions{gap:8px;margin-top:13px;flex-wrap:wrap}
-.actions button{flex:1 1 112px}
-#menuShopBtn.menu-shop-hero{
-  display:grid;grid-template-columns:42px 1fr 24px;grid-template-rows:auto auto;align-items:center;
-  width:100%;min-height:76px;margin:16px 0 18px;padding:13px 16px;
-  border:1px solid rgba(255,154,118,.48);border-radius:10px;
-  background:linear-gradient(105deg,rgba(111,64,54,.34),rgba(27,43,50,.94) 55%,rgba(19,37,44,.98));
-  box-shadow:inset 3px 0 0 var(--craft-coral);text-align:left;
-}
-#menuShopBtn .menu-shop-icon{grid-row:1/3;color:var(--craft-coral);font-size:24px}
-#menuShopBtn .menu-shop-main{font:850 12px Inter,system-ui,sans-serif;letter-spacing:.14em}
-#menuShopBtn .menu-shop-arrow{grid-column:3;grid-row:1/3;color:var(--craft-coral);font-size:18px}
-#menuShopBtn small{grid-column:2;color:#aebfc0;font:700 8px Inter,system-ui,sans-serif;letter-spacing:.12em}
-.default-lobby-row .default-lobby-cta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:58px;text-align:left}
-.default-lobby-cta span{font-size:10px}
-.default-lobby-cta small{font:600 8px Inter,system-ui,sans-serif;color:#647e83;letter-spacing:.1em}
-.online-room-card,.composer-card,.builtin-music-card,.platform-download-card,.minigame-card,.arena-card,.file-row{
-  border:1px solid var(--craft-line);border-radius:10px;background:rgba(9,18,26,.72);box-shadow:none;
-}
-.online-room-card{padding:17px;margin-top:17px}
-.online-room-heading h2{color:var(--craft-cyan)}
-.online-room-heading p{color:var(--craft-muted)}
-.room-actions{gap:8px}
-.active-arena{
-  width:min(760px,100%);padding:9px 13px;border:1px solid var(--craft-line-soft);border-radius:8px;
-  background:rgba(13,24,32,.74);color:#9fb5b6;text-align:left;font:750 9px Inter,system-ui,sans-serif;letter-spacing:.13em;
-}
-.active-arena:before{color:var(--craft-lime)}
-.hub-quick-actions{width:min(760px,100%);justify-content:flex-start}
-.hub-quick-actions button{min-height:34px;padding:8px 11px;font-size:8px}
-#displayStatus{color:#84999e;font-size:11px}
-.hub-tabs{width:min(760px,100%);display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0}
-.hub-tabs button{
-  flex:1 1 105px;min-width:0;padding:11px 8px;border:1px solid var(--craft-line-soft);border-radius:7px;
-  background:#111d27;color:#93a7aa;font:800 8px Inter,system-ui,sans-serif;letter-spacing:.1em;
-}
-.hub-tabs button.active{border-color:var(--craft-cyan);background:rgba(117,231,229,.12);color:#c7fffa;box-shadow:inset 0 -2px var(--craft-cyan)}
-.section-head{align-items:flex-start;gap:16px}
-.section-head .muted{max-width:580px;margin:7px 0 15px}
-.music-icon{color:var(--craft-coral);text-shadow:none}
-.built-in-tag,.studio-label,.import-music-head,.editor-viewport-hint,.editor-counts,.studio-count{
-  color:var(--craft-coral);font:800 8px Inter,system-ui,sans-serif;letter-spacing:.15em;
-}
-.builtin-music-card{padding:17px}
-.builtin-music-card h3{font-size:17px;letter-spacing:.08em}
-.builtin-music-card p{color:var(--craft-muted)}
-.music-visualizer i{background:var(--craft-cyan);box-shadow:none}
-.composer-card{padding:17px;margin-top:14px}
-.composer-grid{border-radius:8px;overflow:hidden}
-.upload{border:1px dashed #526b72;border-radius:8px;color:var(--craft-cyan);background:rgba(117,231,229,.035)}
-.file-row{padding:11px 12px}
-.file-row.now-playing{border-left:3px solid var(--craft-coral)}
-.empty-state{border-radius:8px;border-color:#40535d;color:#8fa4a8}
-.arena-3d-editor{border:1px solid #3b535d;border-radius:10px;background:radial-gradient(ellipse at 50% 38%,#203a43,#0a141c 72%)}
-.arena-grid{border:1px solid #354b55;border-radius:8px;background:#0b151e}
-.arena-cell{border-radius:3px;border-color:#304550;background:#14242e}
-.arena-cell.filled{background:linear-gradient(145deg,#8cebe3,#327f83);border-color:#b4fff4;box-shadow:0 0 7px rgba(117,231,229,.24)}
-.arena-cell.safe{background:#18312f;border-color:#557c69}
-.studio-divider{background:linear-gradient(90deg,var(--craft-coral),#34434a,transparent)}
-.studio-count{border-color:#526b72;background:#101e26;color:var(--craft-cyan)}
-.arena-card{padding:12px}
-.arena-card.active{border-color:var(--craft-cyan);box-shadow:inset 0 0 0 1px rgba(117,231,229,.3)}
-.arena-card strong{font:800 9px Inter,system-ui,sans-serif;letter-spacing:.1em}
-.arena-card small{color:#9bafb1}
-#gameUI{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
-#topbar{
-  border:1px solid rgba(169,197,199,.28);border-radius:999px;background:rgba(8,17,23,.82);
-  padding:9px 15px;color:#e4efeb;font:800 8px Inter,system-ui,sans-serif;letter-spacing:.13em;backdrop-filter:blur(12px);
-}
-.live-dot{background:var(--craft-lime);box-shadow:0 0 8px rgba(196,229,139,.6)}
-#playerCount{color:var(--craft-cyan)}
-#matchHUD>div,.hud-card,#walletHUD>div{
-  border:1px solid rgba(177,205,205,.22);border-bottom:2px solid var(--craft-cyan);border-radius:8px;
-  background:rgba(8,16,22,.84);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.2);
-}
-#matchHUD small,.hud-card small,#walletHUD small{font:800 7px Inter,system-ui,sans-serif;letter-spacing:.14em;color:#a1b6b5}
-#matchHUD strong,.hud-card strong{font:850 17px Inter,system-ui,sans-serif;letter-spacing:.03em}
-.hud-card{border-left:2px solid var(--craft-cyan);padding:10px 13px}
-.hud-card.right{border-right:2px solid var(--craft-coral)}
-.hud-card.right strong{color:#ffd0bd}
-.meter{border-radius:99px;background:#27383b;overflow:hidden}
-.meter i{background:var(--craft-cyan)}
-#feed{border-radius:8px;background:linear-gradient(90deg,transparent,rgba(8,17,23,.8));font-family:Inter,system-ui,sans-serif}
-#crosshair i,#crosshair b{background:#f5f6e9;box-shadow:0 0 4px rgba(117,231,229,.55)}
-#crosshair:after{border-color:rgba(117,231,229,.38);animation:none}
-#hint{font:800 8px Inter,system-ui,sans-serif;letter-spacing:.14em}
-#leaveBtn,#shopBtn,#gameFullscreenBtn,#gameMobileModeBtn,#pauseBtn{border-radius:7px;background:rgba(10,20,27,.88);backdrop-filter:blur(8px)}
-#shopBtn{border-color:rgba(255,154,118,.65);color:#ffc1a8}
-#pauseOverlay,#shopOverlay{background:rgba(4,10,15,.84);backdrop-filter:blur(14px)}
-.pause-panel,.shop-panel,.battlepass-panel,.profile-panel,.my-home-panel,.tutorial-card{
-  border:1px solid #405761;border-radius:15px;background:linear-gradient(145deg,#172832,#0c171f);box-shadow:0 24px 80px rgba(0,0,0,.55);
-}
-.pause-kicker,.tutorial-kicker,.profile-kicker{border-color:rgba(117,231,229,.35);color:var(--craft-cyan)}
-.pause-panel h2,.tutorial-card h2{color:var(--craft-ink);text-shadow:none}
-.pause-panel p,.tutorial-intro{color:var(--craft-muted)}
-.shop-panel{border-color:#52636a;background:linear-gradient(145deg,#1a2a32,#0c171f)}
-.shop-item{border:1px solid #354a53;border-radius:9px;background:#101d26}
-.shop-item:hover{border-color:var(--craft-cyan)}
-.shop-head h2{letter-spacing:.1em}
-.shop-wallet{border-radius:8px;background:#0b151c;border-color:#354a53}
-#shopOverlay .shop-item strong{font-family:Inter,system-ui,sans-serif}
-.battlepass-header,.profile-header,.home-header{border-bottom:1px solid var(--craft-line-soft)}
-.footer{width:min(760px,100%);font:700 8px/1.7 Inter,system-ui,sans-serif;color:#657b80;letter-spacing:.08em}
-.neon-account-entry-btn{border-radius:8px}
-@media(max-width:700px){
-  .screen{padding:22px 12px 38px;gap:12px}
-  .brand{font-size:clamp(30px,9vw,43px);letter-spacing:.075em}
-  .brand small{letter-spacing:.13em}
-  .panel{padding:20px 16px;border-radius:11px}
-  .hub-tabs button{flex:1 1 29%;font-size:7px;padding:10px 5px}
-  #hud{left:9px;right:9px;bottom:10px;gap:6px}
-  .hud-card{min-width:90px;padding:7px 9px}
-  .hud-card strong{font-size:19px}
-  #matchHUD{top:104px;left:8px;gap:4px}
-  #matchHUD>div{min-width:53px;padding:6px}
-  #matchHUD strong{font-size:12px}
-  #topbar{top:10px;padding:7px 10px;font-size:7px}
-  #leaveBtn{top:10px;right:8px}
-  #shopBtn{top:10px;right:77px}
-  #gameFullscreenBtn{top:10px;left:100px}
-  #gameMobileModeBtn{top:10px;left:8px}
-}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-</style>
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2406,7 +2200,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--craft-coral);outlin
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.126 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <div class="footer">NEONARENA by GamerDAC v1.9.127 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · ARMORY · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
   </main>
 
   <div id="battlePassOverlay" class="battlepass-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="battlePassTitle">
