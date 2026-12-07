@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070b18">
-  <title>NEONARENA by GamerDAC | Online FPS</title>
+  <title>NEONARENA by GamerDAC v1.9.126 | Online FPS</title>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;600;700&display=swap');
 :root{--cyan:#54f6ff;--pink:#ff4eaa;--ink:#070b18;--panel:rgba(12,20,39,.91)}
@@ -1318,6 +1318,8 @@ html,body{width:100%;height:100%;}
 .neon-account-entry-wrap p{margin:9px 0 0;color:#8199b2;font-size:11px;line-height:1.5}
 }
 
+
+.portfolio-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:11px 16px;border:1px solid rgba(122,210,224,.42);border-radius:9px;background:linear-gradient(135deg,rgba(21,48,62,.94),rgba(12,25,39,.96));color:#d9f6f3!important;text-decoration:none!important;font:800 10px/1.2 Orbitron,Arial,sans-serif;letter-spacing:1.1px;transition:transform .16s ease,border-color .16s ease,background .16s ease}.portfolio-link:hover{transform:translateY(-1px);border-color:#8be3dc;background:linear-gradient(135deg,#1d4851,#142a3b)}.screen>.portfolio-link{margin-top:0}.pause-portfolio-link{width:100%;margin-top:2px}
 </style>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -2136,6 +2138,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
 .chat-toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-14px);z-index:10000;width:min(420px,calc(100vw - 28px));padding:12px 16px;border:1px solid #54f6ff;border-radius:12px;background:linear-gradient(135deg,rgba(5,22,39,.97),rgba(10,48,68,.97));box-shadow:0 10px 34px #000b,0 0 18px #54f6ff33;color:#eaffff;font:600 13px/1.4 Arial,sans-serif;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease}.chat-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}.chat-toast strong{display:block;color:#62f5ff;font:800 10px/1.4 Arial,sans-serif;letter-spacing:1.5px;margin-bottom:3px}.chat-toast span{display:block;overflow-wrap:anywhere}
 </style>
   <style id="hideMusicHud">#musicHUD{display:none!important}</style>
+  <link rel="stylesheet" href="/crafted.css?v=1.9.125">
 </head>
 <body>
   <main id="menu" class="screen">
@@ -2146,8 +2149,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
       <button id="menuShopBtn" class="menu-shop-hero" type="button"><span class="menu-shop-icon" aria-hidden="true">✦</span><span class="menu-shop-main">OPEN SHOP</span><span class="menu-shop-arrow" aria-hidden="true">↗</span><small>COIN DEALS <i>•</i> PREMIUM TOKENS <i>•</i> GEAR & UPGRADES</small></button>
       <label id="callsignField">USERNAME<input id="callsign" maxlength="14" value="PLAYER" autocomplete="off"></label>
       <div class="actions"><button id="friendsOpenBtn" type="button">💬 CHAT</button><button id="dailyStreakOpenBtn" type="button">🔥 DAILY</button><button id="battlePassBtn" type="button">⚔️ BPASS</button><button id="profileBtn" type="button">◉ PROFILE</button><button id="myHomeBtn" type="button">⌂ MY HOME</button></div>
-      <div class="actions">
-        <button id="potatoModeBtn" type="button">🥔 POTATO MODE</button><button id="worldModeBtn" type="button">🌍 WORLD · PC ONLY</button>
+      <div class="actions"><button id="worldModeBtn" type="button">🌍 WORLD · PC ONLY</button>
       </div>
       <div class="actions default-lobby-row">
         <button id="lanBtn" class="default-lobby-cta" type="button"><span>▶ JOIN DEFAULT LOBBY</span><small>THE MAIN NEONARENA SERVER · JUMP IN WITH OTHER PLAYERS</small></button>
@@ -2301,7 +2303,8 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
         <div id="webMusicResults" class="shared-list"><div class="empty-state">Search to find openly licensed music and audio.</div></div>
       </div>
     </section>
-    <div class="footer">NEONARENA by GamerDAC v1.9.107 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC OR P TO PAUSE · SHOP · E INVENTORY · EARN XP · MOBILE MODE FOR TOUCH</div>
+    <a class="portfolio-link" href="https://gamerdac.github.io" target="_blank" rel="noopener noreferrer">↗ VISIT GAMERDAC PORTFOLIO</a>
+    <div class="footer">NEONARENA BY GAMERDAC · v1.9.126 · WASD MOVE · MOUSE AIM · CLICK FIRE · SPACE JUMP · ESC PAUSE · E INVENTORY · MOBILE MODE</div>
     <div id="neonAccountBadge" class="neon-account-badge hidden"><span id="neonAccountEmail">SIGNED IN</span><button id="neonSignOutBtn" type="button">SIGN OUT</button></div>
     <div class="neon-account-entry-wrap">
       <button id="neonAccountEntryBtn" class="neon-account-entry-btn" type="button">LOG IN / SIGN UP</button>
@@ -2368,7 +2371,7 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
     <button id="gameMobileModeBtn" type="button">MOBILE MODE</button>
     <button id="settingsBtn" type="button">⚙ SETTINGS</button>
     <div id="pauseOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-      <div class="pause-panel"><span class="pause-kicker">ARENA PAUSED</span><h2 id="pauseTitle">TAKE A BREATHER</h2><p>Your match is frozen. Your loot and progress are safe.</p><p id="pauseRoomInfo" class="pause-room-info hidden">ONLINE ROOM <strong id="pauseRoomCode"></strong></p><div class="pause-actions"><button id="resumeBtn" class="primary" type="button">▶ RESUME MATCH</button><button id="pauseShopBtn" type="button">◈ OPEN SHOP</button><button id="pauseSettingsBtn" type="button">⚙ GRAPHICS SETTINGS</button><button id="pauseLeaveBtn" type="button">LEAVE MATCH</button><button id="copyRoomInvitePauseBtn" class="hidden" type="button">COPY ROOM INVITE</button></div><small>TIP: PRESS ESC OR P TO PAUSE OR RESUME</small></div>
+      <div class="pause-panel"><span class="pause-kicker">ARENA PAUSED</span><h2 id="pauseTitle">TAKE A BREATHER</h2><p>Your match is frozen. Your loot and progress are safe.</p><p id="pauseRoomInfo" class="pause-room-info hidden">ONLINE ROOM <strong id="pauseRoomCode"></strong></p><div class="pause-actions"><button id="resumeBtn" class="primary" type="button">▶ RESUME MATCH</button><button id="pauseShopBtn" type="button">◈ OPEN SHOP</button><button id="pauseSettingsBtn" type="button">⚙ GRAPHICS SETTINGS</button><button id="pauseLeaveBtn" type="button">LEAVE MATCH</button><a id="pausePortfolioLink" class="portfolio-link pause-portfolio-link" href="https://gamerdac.github.io" target="_blank" rel="noopener noreferrer">↗ GAMERDAC PORTFOLIO</a><button id="copyRoomInvitePauseBtn" class="hidden" type="button">COPY ROOM INVITE</button></div><small>TIP: PRESS ESC OR P TO PAUSE OR RESUME</small></div>
     </div>
     <div id="settingsOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-panel"><div class="settings-head"><div><span class="pause-kicker">PERFORMANCE CONTROL</span><h2 id="settingsTitle">GRAPHICS SETTINGS</h2><p>Choose the visual preset that best fits your device.</p></div><label class="setting-row"><input id="killFeedToggle" type="checkbox" checked> SHOW KILL FEED</label>
@@ -2420,8 +2423,8 @@ body.phone-view .chat-compose button{padding:7px 10px;font-size:10px}
           <div class="shop-section-heading"><div><span class="shop-kicker">COMBAT ASSISTS</span><h3 id="shopCombatPerksTitle">COMBAT PERKS</h3></div><span class="shop-coming-label">OPTIONAL UPGRADES</span></div>
           <div class="shop-advantage-grid">
             <article class="shop-advantage-card"><div class="shop-advantage-head"><span class="shop-advantage-icon">🎯</span><strong>AIM ASSIST</strong><b class="shop-advantage-level">ONE-TIME</b></div><p>Helps guide your aim toward nearby opponents.</p><small class="shop-advantage-effect">PLANNED PRICE · $7.99</small><button type="button" class="shop-pack-buy" disabled title="Real-money checkout is not connected">COMING SOON · CHECKOUT NOT CONNECTED</button></article>
-            <article class="shop-advantage-card"><div class="shop-advantage-head"><span class="shop-advantage-icon">⚡</span><strong>AUTO FIRE</strong><b class="shop-advantage-level" id="autoFireOwnedLabel">NOT OWNED</b></div><p>Hold the fire button to keep firing automatically as your weapon cooldown allows.</p><small class="shop-advantage-effect">ONE-TIME UNLOCK · CHOOSE A PAYMENT METHOD</small><button type="button" class="shop-pack-buy" id="buyAutoFireBtn">UNLOCK · 200 TOKENS</button><button type="button" class="shop-pack-buy" disabled title="Real-money checkout is not connected">$0.99 · COMING SOON</button></article>
-          </div><p id="combatPerksStatus" class="shop-pack-status" role="status" aria-live="polite">Auto Fire works while you hold the fire button. Aim Assist will become available when checkout is connected.</p>
+            <article class="shop-advantage-card"><div class="shop-advantage-head"><span class="shop-advantage-icon">⚡</span><strong>AUTO FIRE</strong><b class="shop-advantage-level" id="autoFireOwnedLabel">NOT OWNED</b></div><p>Automatically fires during matches at your weapon's normal cooldown. No button-holding required.</p><small class="shop-advantage-effect">ONE-TIME UNLOCK · CHOOSE A PAYMENT METHOD</small><button type="button" class="shop-pack-buy" id="buyAutoFireBtn">UNLOCK · 200 TOKENS</button><button type="button" class="shop-pack-buy" disabled title="Real-money checkout is not connected">$0.99 · COMING SOON</button></article>
+          </div><p id="combatPerksStatus" class="shop-pack-status" role="status" aria-live="polite">Auto Fire shoots automatically during matches. Aim Assist will become available when checkout is connected.</p>
         </section>
         <section class="item-path-section" aria-labelledby="itemPathTitle"><div class="shop-section-heading"><div><span class="shop-kicker">REPEATABLE REWARD TRACK</span><h3 id="itemPathTitle">ITEM PATH</h3></div><span class="shop-coming-label">FREE REWARDS · LOOPING</span></div><p class="item-path-intro">Claim the first reward free, unlock the $1.99 step, then collect the free rewards that follow. The path restarts when you finish it.</p><div id="shopItemPath" class="item-path-grid" aria-live="polite"></div><p id="itemPathStatus" class="shop-pack-status" role="status" aria-live="polite">Your progress is saved to your player profile.</p></section>
         <div class="shop-section-title">WEAPON LOCKER <small>Permanent unlocks · tap to equip</small></div>

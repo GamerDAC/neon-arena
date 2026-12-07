@@ -1,3 +1,14 @@
+## v1.9.125 Crafted visual refresh
+- Reworked the menu, hub, panels, forms, tabs, shop surfaces, dialogs, arena studio, and in-match HUD with a consistent visual system.
+- Shifted from default neon glow and generic sci-fi styling toward a more art-directed indie arena look: graphite surfaces, warm neutral type, sea-glass cyan, and restrained coral accents.
+- Added `public/crafted.css` as an isolated theme layer for the hosted build and embedded the same theme into `public/standalone.html` for offline consistency.
+- No gameplay or account logic was intentionally changed. The v1.9.124 Auto Fire behavior remains included.
+
+## v1.9.124 Auto Fire behavior update
+- Changed the Auto Fire perk so owning it automatically fires during active matches at the selected weapon's normal cooldown. Players no longer need to hold the fire button.
+- Auto Fire pauses with the match and remains disabled in World Mode.
+- Updated the shop descriptions and unlock messaging to explain the new behavior.
+
 ## v1.9.123 GamerDAC Admin Console and moderation controls
 
 Adds a separate server-authorized moderation dashboard at `/admin.html`. The console uses the same Supabase sign-in session as the game and checks the administrator allowlist on every request. Configure `NEONARENA_ADMIN_EMAILS` with the exact administrator email or `NEONARENA_ADMIN_USER_IDS` with an administrator Supabase Auth UUID. These settings are server environment variables only; never put them in browser code or a public repository.
@@ -10,10 +21,10 @@ To use it: deploy the server, sign into NEONARENA in the same browser, then open
 
 ## v1.9.121 Bot-match ads and combat perks
 - Completely removed the timed ARENA BREAK advertisement from the middle of bot matches, including its scheduler and modal.
-- Added Auto Fire as a one-time unlock for 200 premium tokens, with a $0.99 option shown as unavailable until real-money checkout is connected. Hold the fire button to fire repeatedly at the weapon's normal cooldown.
+- Added Auto Fire as a one-time unlock for 200 premium tokens, with a $0.99 option shown as unavailable until real-money checkout is connected. Automatically fires during active matches at the weapon's normal cooldown, without holding the fire button.
 - Added Aim Assist to the shop at a planned $7.99 price, marked unavailable until real-money checkout is connected. No charge or unlock is simulated.
 
-# NEONARENA by GamerDAC v1.9.123
+# NEONARENA by GamerDAC v1.9.125
 
 [![🟢 CLICK HERE TO PLAY](https://img.shields.io/badge/CLICK%20HERE%20TO%20PLAY-00D957?style=for-the-badge&logo=gamepad&logoColor=white)](https://freefpsgame.onrender.com)
 ## v1.9.120 music HUD removal
@@ -43,7 +54,6 @@ To use it: deploy the server, sign into NEONARENA in the same browser, then open
 - Sanity drains slowly while exploring, drains faster at night, and drains faster still in DENSE FOREST, TAIGA, and SWAMPLAND biomes.
 - World Mode announces nightfall and sunrise.
 - In regular FPS modes, sanity starts draining when health falls to 35% or lower, with faster loss at critical health. Above 35% health, sanity gradually recovers.
-- Potato Mode uses the same low-health sanity rule without adding expensive visual effects.
 
 
 ## v1.9.115 Potato Mode collision and controls fix
@@ -85,7 +95,7 @@ To use it: deploy the server, sign into NEONARENA in the same browser, then open
 - Refreshed World Mode with brighter, more playful biome colors and colorful block-built village houses.
 - Added simple geometric roofs, doors, glowing blue windows, front steps, paths, and fence posts for a friendly social-sandbox atmosphere.
 - Village landmarks are generated consistently from the world seed, while the starting area stays clear.
-- World Mode remains PC-only; Potato Mode remains available on all devices.
+- World Mode remains PC-only. Potato Mode was retired in v1.9.126.
 
 
 ## v1.9.108 Potato Mode + PC-only World Mode
@@ -319,3 +329,6 @@ Version 1.9.98: removed the Friends menu button, Friends overlay, and Shift+Tab 
 - Removed the Custom Crosshairs and Weapon Finishes sections from the shop interface.
 - Added a platform download center with standalone HTML downloads for desktop/offline browser use and install guidance for Android and iOS.
 - Native Windows/macOS/Android/iOS installers are not included in this web release.
+## v1.9.126 Potato Mode retirement and portfolio link
+- Removed Potato Mode from the regular and standalone game builds, including its mode-specific arena, collision, renderer, and movement code.
+- Added GamerDAC Portfolio links to the main menu and in-game pause menu.
